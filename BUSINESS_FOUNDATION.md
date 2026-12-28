@@ -45,3 +45,35 @@ The existing Flask session configuration remains in effect. `SECRET_KEY` must be
 ## Important
 
 A company member can only query records within a company where they have an active membership. Company IDs, vehicle IDs, and membership IDs supplied by the client are revalidated against the selected company on the server. Individual BobSave accounts and their devices remain independent of business membership.
+
+## Fleet tracking foundation
+
+Each business device can be issued an independent, randomly generated bearer credential. Only its SHA-256 hash is stored. The raw credential is returned once when a device is registered or when a fleet administrator rotates its credential. Rotating immediately invalidates the previous credential.
+
+A compatible tracker, mobile application, or server-side gateway sends GPS updates to:
+
+```text
+POST /api/business-device-telemetry/{device_id}/location
+Authorization: Bearer {device_tracking_token}
+Content-Type: application/json
+```
+
+Example payload:
+
+```json
+{
+  "latitude": -1.286389,
+  "longitude": 36.817223,
+  "recorded_at": "2026-12-28T12:00:00Z",
+  "accuracy_m": 8.5,
+  "speed_kph": 42.0,
+  "heading_deg": 180,
+  "source": "gps"
+}
+```
+
+The API validates coordinate ranges, timestamp format/timezone, optional telemetry ranges, active device status and the per-device credential. It accepts timestamps no more than 30 days old and no more than five minutes in the future, and limits ingestion to one update per second per device. GPS history is isolated to the business device tables. The authenticated business locations API enforces active company membership before returning map or history data.
+
+The dashboard uses Leaflet and OpenStreetMap tiles to display latest reported positions and a route trace from recent history. The map is refreshed manually; continuous polling is intentionally not enabled until real device traffic and operational load have been verified.
+
+**Tracking is not activated merely by registering an IMEI.** The tracker must be configured to send this API request, or a compatible gateway must translate its vendor protocol into this payload. The IMEI is an identifier, not an authentication credential. Keep tracking tokens secret and rotate them immediately if exposed.
