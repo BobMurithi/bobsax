@@ -1,0 +1,553 @@
+"""Additive business workspace for BobSave.
+
+This module deliberately keeps company data separate from individual devices,
+subscriptions, and their existing ownership rules.
+"""
+import hashlib
+import os
+import re
+import secrets
+from datetime import datetime, timedelta, timezone
+from functools import wraps
+from urllib.parse import quote
+
+import psycopg2
+from psycopg2.extras import RealDictCursor
+from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, session, url_for
+
+business_bp = Blueprint("business", __name__)
+ROLES = {"administrator", "fleet_manager", "employee", "viewer"}
+MANAGEMENT_ROLES = {"owner", "administrator"}
+FLEET_ROLES = {"owner", "administrator", "fleet_manager"}
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+
+
+def _connect():
+    return psycopg2.connect(
+        host=os.getenv("PGHOST"),
+        database=os.getenv("PGDATABASE"),
+        user=os.getenv("PGUSER"),
+        password=os.getenv("PGPASSWORD"),
+        port=os.getenv("PGPORT", 5432),
+    )
+
+
+def ensure_business_schema():
+    """Create only additive business tables; never alter individual tables."""
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS business_accounts (
+                        id BIGSERIAL PRIMARY KEY,
+                        name VARCHAR(160) NOT NULL,
+                        registration_number VARCHAR(100),
+                        owner_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+                        status VARCHAR(20) NOT NULL DEFAULT 'active'
+                            CHECK (status IN ('active', 'suspended', 'closed')),
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS business_members (
+                        id BIGSERIAL PRIMARY KEY,
+                        business_id BIGINT NOT NULL REFERENCES business_accounts(id) ON DELETE CASCADE,
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        role VARCHAR(30) NOT NULL
+                            CHECK (role IN ('owner', 'administrator', 'fleet_manager', 'employee', 'viewer')),
+                        status VARCHAR(20) NOT NULL DEFAULT 'active'
+                            CHECK (status IN ('active', 'revoked')),
+                        invited_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        UNIQUE (business_id, user_id)
+                    )
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS business_invitations (
+                        id BIGSERIAL PRIMARY KEY,
+                        business_id BIGINT NOT NULL REFERENCES business_accounts(id) ON DELETE CASCADE,
+                        email VARCHAR(255) NOT NULL,
+                        role VARCHAR(30) NOT NULL
+                            CHECK (role IN ('administrator', 'fleet_manager', 'employee', 'viewer')),
+                        token_hash CHAR(64) NOT NULL UNIQUE,
+                        invited_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        expires_at TIMESTAMPTZ NOT NULL,
+                        accepted_at TIMESTAMPTZ,
+                        revoked_at TIMESTAMPTZ,
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                """)
+                cur.execute("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS uq_business_pending_invitation
+                    ON business_invitations (business_id, LOWER(email))
+                    WHERE accepted_at IS NULL AND revoked_at IS NULL
+                """)
+                cur.execute("""
+                    CREATE INDEX IF NOT EXISTS ix_business_invitation_expiry
+                    ON business_invitations (expires_at)
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS business_vehicles (
+                        id BIGSERIAL PRIMARY KEY,
+                        business_id BIGINT NOT NULL REFERENCES business_accounts(id) ON DELETE CASCADE,
+                        registration_number VARCHAR(40) NOT NULL,
+                        make VARCHAR(80),
+                        model VARCHAR(80),
+                        status VARCHAR(20) NOT NULL DEFAULT 'active'
+                            CHECK (status IN ('active', 'maintenance', 'inactive')),
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                """)
+                cur.execute("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS uq_business_vehicle_registration
+                    ON business_vehicles (business_id, UPPER(registration_number))
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS business_devices (
+                        id BIGSERIAL PRIMARY KEY,
+                        business_id BIGINT NOT NULL REFERENCES business_accounts(id) ON DELETE CASCADE,
+                        vehicle_id BIGINT REFERENCES business_vehicles(id) ON DELETE SET NULL,
+                        assigned_member_id BIGINT REFERENCES business_members(id) ON DELETE SET NULL,
+                        device_name VARCHAR(120) NOT NULL,
+                        imei VARCHAR(32),
+                        status VARCHAR(20) NOT NULL DEFAULT 'active'
+                            CHECK (status IN ('active', 'inactive', 'lost', 'maintenance')),
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                """)
+                cur.execute("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS uq_business_device_imei
+                    ON business_devices (business_id, imei) WHERE imei IS NOT NULL
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS business_device_locations (
+                        id BIGSERIAL PRIMARY KEY,
+                        business_device_id BIGINT NOT NULL REFERENCES business_devices(id) ON DELETE CASCADE,
+                        latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+                        longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
+                        source VARCHAR(40),
+                        recorded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                """)
+                cur.execute("""
+                    CREATE INDEX IF NOT EXISTS ix_business_device_locations_latest
+                    ON business_device_locations (business_device_id, recorded_at DESC)
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS business_audit_logs (
+                        id BIGSERIAL PRIMARY KEY,
+                        business_id BIGINT NOT NULL REFERENCES business_accounts(id) ON DELETE CASCADE,
+                        actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        action VARCHAR(80) NOT NULL,
+                        target_type VARCHAR(40),
+                        target_id VARCHAR(80),
+                        details JSONB NOT NULL DEFAULT '{}'::jsonb,
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                """)
+                cur.execute("""
+                    CREATE INDEX IF NOT EXISTS ix_business_audit_recent
+                    ON business_audit_logs (business_id, created_at DESC)
+                """)
+    finally:
+        conn.close()
+
+
+def _current_user(cur):
+    user_id = session.get("user_id")
+    if not user_id:
+        return None
+    cur.execute("SELECT id, email FROM users WHERE id = %s", (user_id,))
+    return cur.fetchone()
+
+
+def _json_error(message, status):
+    return jsonify({"success": False, "error": message}), status
+
+
+def _require_member(cur, business_id, user_id, roles=None):
+    cur.execute("""
+        SELECT m.id, m.business_id, m.user_id, m.role, m.status,
+               b.name AS business_name, b.status AS business_status
+        FROM business_members m
+        JOIN business_accounts b ON b.id = m.business_id
+        WHERE m.business_id = %s AND m.user_id = %s
+          AND m.status = 'active' AND b.status = 'active'
+    """, (business_id, user_id))
+    member = cur.fetchone()
+    if not member or (roles and member["role"] not in roles):
+        return None
+    return member
+
+
+def _audit(cur, business_id, actor_id, action, target_type=None, target_id=None, details=None):
+    cur.execute("""
+        INSERT INTO business_audit_logs
+            (business_id, actor_user_id, action, target_type, target_id, details)
+        VALUES (%s, %s, %s, %s, %s, %s::jsonb)
+    """, (business_id, actor_id, action, target_type, str(target_id) if target_id is not None else None,
+          __import__("json").dumps(details or {})))
+
+
+def _business_endpoint(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        try:
+            ensure_business_schema()
+            return fn(*args, **kwargs)
+        except psycopg2.Error:
+            current_app.logger.exception("Business database operation failed")
+            return _json_error("Business service is temporarily unavailable.", 503)
+        except Exception:
+            current_app.logger.exception("Business request failed")
+            return _json_error("Unable to complete the business request.", 500)
+    return wrapped
+
+
+@business_bp.get("/for-business")
+def business_home():
+    if not session.get("user_id"):
+        return redirect("/signin")
+    return render_template("business.html")
+
+
+@business_bp.get("/api/businesses")
+@_business_endpoint
+def list_businesses():
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            user = _current_user(cur)
+            if not user:
+                return _json_error("Authentication required.", 401)
+            cur.execute("""
+                SELECT b.id, b.name, b.registration_number, b.status, m.role,
+                       m.created_at AS joined_at
+                FROM business_members m
+                JOIN business_accounts b ON b.id = m.business_id
+                WHERE m.user_id = %s AND m.status = 'active' AND b.status = 'active'
+                ORDER BY b.name
+            """, (user["id"],))
+            return jsonify({"businesses": cur.fetchall()})
+    finally:
+        conn.close()
+
+
+@business_bp.post("/api/businesses")
+@_business_endpoint
+def create_business():
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name", "")).strip()
+    registration = str(data.get("registration_number", "")).strip() or None
+    if not name or len(name) > 160:
+        return _json_error("Company name is required (maximum 160 characters).", 400)
+    if registration and len(registration) > 100:
+        return _json_error("Registration number is too long.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                user = _current_user(cur)
+                if not user:
+                    return _json_error("Authentication required.", 401)
+                cur.execute("""
+                    INSERT INTO business_accounts (name, registration_number, owner_user_id)
+                    VALUES (%s, %s, %s) RETURNING id, name, registration_number, status, created_at
+                """, (name, registration, user["id"]))
+                business = cur.fetchone()
+                cur.execute("""
+                    INSERT INTO business_members (business_id, user_id, role, invited_by)
+                    VALUES (%s, %s, 'owner', %s)
+                """, (business["id"], user["id"], user["id"]))
+                _audit(cur, business["id"], user["id"], "business.created", "business", business["id"])
+                business["role"] = "owner"
+                return jsonify({"business": business}), 201
+    finally:
+        conn.close()
+
+
+@business_bp.get("/api/businesses/<int:business_id>")
+@_business_endpoint
+def business_overview(business_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            user = _current_user(cur)
+            if not user:
+                return _json_error("Authentication required.", 401)
+            member = _require_member(cur, business_id, user["id"])
+            if not member:
+                return _json_error("Business not found or access denied.", 404)
+            cur.execute("SELECT COUNT(*) AS total FROM business_members WHERE business_id = %s AND status = 'active'", (business_id,))
+            employees = cur.fetchone()["total"]
+            cur.execute("SELECT COUNT(*) AS total FROM business_vehicles WHERE business_id = %s", (business_id,))
+            vehicles = cur.fetchone()["total"]
+            cur.execute("SELECT COUNT(*) AS total FROM business_devices WHERE business_id = %s", (business_id,))
+            devices = cur.fetchone()["total"]
+            return jsonify({"business": {
+                "id": business_id, "name": member["business_name"], "role": member["role"],
+                "employees": employees, "vehicles": vehicles, "devices": devices
+            }})
+    finally:
+        conn.close()
+
+
+@business_bp.post("/api/businesses/<int:business_id>/invitations")
+@_business_endpoint
+def create_invitation(business_id):
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip().lower()
+    role = str(data.get("role", "employee")).strip().lower()
+    if not _EMAIL_RE.fullmatch(email) or len(email) > 255:
+        return _json_error("Enter a valid employee email address.", 400)
+    if role not in ROLES:
+        return _json_error("Select a valid employee role.", 400)
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                user = _current_user(cur)
+                if not user:
+                    return _json_error("Authentication required.", 401)
+                member = _require_member(cur, business_id, user["id"], MANAGEMENT_ROLES)
+                if not member:
+                    return _json_error("You do not have permission to invite employees.", 403)
+                cur.execute("""
+                    UPDATE business_invitations SET revoked_at = CURRENT_TIMESTAMP
+                    WHERE business_id = %s AND LOWER(email) = %s
+                      AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at <= CURRENT_TIMESTAMP
+                """, (business_id, email))
+                cur.execute("""
+                    SELECT id FROM business_members m JOIN users u ON u.id = m.user_id
+                    WHERE m.business_id = %s AND LOWER(u.email) = %s AND m.status = 'active'
+                """, (business_id, email))
+                if cur.fetchone():
+                    return _json_error("This person is already a member of the company.", 409)
+                cur.execute("""
+                    INSERT INTO business_invitations
+                        (business_id, email, role, token_hash, invited_by, expires_at)
+                    VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP + INTERVAL '7 days')
+                    RETURNING id, email, role, expires_at
+                """, (business_id, email, role, token_hash, user["id"]))
+                invitation = cur.fetchone()
+                _audit(cur, business_id, user["id"], "invitation.created", "invitation", invitation["id"],
+                       {"email": email, "role": role})
+                invitation_url = request.url_root.rstrip("/") + "/for-business?invite=" + quote(raw_token)
+                return jsonify({
+                    "invitation": invitation,
+                    "invitation_url": invitation_url,
+                    "delivery": "copy_link",
+                    "notice": "Share this link with the invited employee. It is shown only once; email delivery is not configured."
+                }), 201
+    except psycopg2.errors.UniqueViolation:
+        return _json_error("A pending invitation already exists for this email.", 409)
+    finally:
+        conn.close()
+
+
+@business_bp.get("/api/businesses/<int:business_id>/invitations")
+@_business_endpoint
+def list_invitations(business_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            user = _current_user(cur)
+            if not user:
+                return _json_error("Authentication required.", 401)
+            if not _require_member(cur, business_id, user["id"], MANAGEMENT_ROLES):
+                return _json_error("You do not have permission to view invitations.", 403)
+            cur.execute("""
+                SELECT id, email, role, expires_at, accepted_at, revoked_at, created_at,
+                       CASE WHEN expires_at <= CURRENT_TIMESTAMP AND accepted_at IS NULL
+                            THEN TRUE ELSE FALSE END AS expired
+                FROM business_invitations
+                WHERE business_id = %s ORDER BY created_at DESC LIMIT 100
+            """, (business_id,))
+            return jsonify({"invitations": cur.fetchall()})
+    finally:
+        conn.close()
+
+
+@business_bp.post("/api/business-invitations/accept")
+@_business_endpoint
+def accept_invitation():
+    data = request.get_json(silent=True) or {}
+    token = str(data.get("token", "")).strip()
+    if len(token) < 32 or len(token) > 200:
+        return _json_error("Invalid invitation link.", 400)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                user = _current_user(cur)
+                if not user:
+                    return _json_error("Sign in or create your BobSave account using the invited email first.", 401)
+                cur.execute("""
+                    SELECT i.*, b.name AS business_name
+                    FROM business_invitations i
+                    JOIN business_accounts b ON b.id = i.business_id
+                    WHERE i.token_hash = %s
+                    FOR UPDATE OF i
+                """, (token_hash,))
+                invitation = cur.fetchone()
+                if not invitation or invitation["revoked_at"] or invitation["accepted_at"]:
+                    return _json_error("This invitation is invalid, revoked, or already used.", 410)
+                if invitation["expires_at"] <= datetime.now(timezone.utc):
+                    return _json_error("This invitation has expired. Ask the company administrator to send a new one.", 410)
+                if user["email"].strip().lower() != invitation["email"].strip().lower():
+                    return _json_error("Sign in with the email address this invitation was sent to.", 403)
+                if invitation["role"] not in ROLES:
+                    return _json_error("This invitation contains an invalid role.", 400)
+                cur.execute("""
+                    INSERT INTO business_members (business_id, user_id, role, invited_by)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (business_id, user_id)
+                    DO UPDATE SET role = EXCLUDED.role, status = 'active', invited_by = EXCLUDED.invited_by
+                    RETURNING id
+                """, (invitation["business_id"], user["id"], invitation["role"], invitation["invited_by"]))
+                member_id = cur.fetchone()["id"]
+                cur.execute("UPDATE business_invitations SET accepted_at = CURRENT_TIMESTAMP WHERE id = %s",
+                            (invitation["id"],))
+                _audit(cur, invitation["business_id"], user["id"], "invitation.accepted", "membership", member_id,
+                       {"email": user["email"], "role": invitation["role"]})
+                return jsonify({"success": True, "business_id": invitation["business_id"],
+                                "business_name": invitation["business_name"], "role": invitation["role"]})
+    finally:
+        conn.close()
+
+
+@business_bp.delete("/api/businesses/<int:business_id>/invitations/<int:invitation_id>")
+@_business_endpoint
+def revoke_invitation(business_id, invitation_id):
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                user = _current_user(cur)
+                if not user:
+                    return _json_error("Authentication required.", 401)
+                if not _require_member(cur, business_id, user["id"], MANAGEMENT_ROLES):
+                    return _json_error("You do not have permission to revoke invitations.", 403)
+                cur.execute("""
+                    UPDATE business_invitations SET revoked_at = CURRENT_TIMESTAMP
+                    WHERE id = %s AND business_id = %s AND accepted_at IS NULL AND revoked_at IS NULL
+                    RETURNING id
+                """, (invitation_id, business_id))
+                row = cur.fetchone()
+                if not row:
+                    return _json_error("Pending invitation not found.", 404)
+                _audit(cur, business_id, user["id"], "invitation.revoked", "invitation", invitation_id)
+                return jsonify({"success": True})
+    finally:
+        conn.close()
+
+
+@business_bp.get("/api/businesses/<int:business_id>/members")
+@_business_endpoint
+def list_members(business_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            user = _current_user(cur)
+            if not user:
+                return _json_error("Authentication required.", 401)
+            if not _require_member(cur, business_id, user["id"]):
+                return _json_error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT m.id, m.user_id, u.email, m.role, m.status, m.created_at
+                FROM business_members m JOIN users u ON u.id = m.user_id
+                WHERE m.business_id = %s AND m.status = 'active'
+                ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'administrator' THEN 1 ELSE 2 END, u.email
+            """, (business_id,))
+            return jsonify({"members": cur.fetchall()})
+    finally:
+        conn.close()
+
+
+@business_bp.delete("/api/businesses/<int:business_id>/members/<int:user_id>")
+@_business_endpoint
+def remove_member(business_id, user_id):
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _current_user(cur)
+                if not actor:
+                    return _json_error("Authentication required.", 401)
+                if not _require_member(cur, business_id, actor["id"], MANAGEMENT_ROLES):
+                    return _json_error("You do not have permission to manage employees.", 403)
+                cur.execute("""
+                    UPDATE business_members SET status = 'revoked'
+                    WHERE business_id = %s AND user_id = %s AND status = 'active' AND role <> 'owner'
+                    RETURNING id, role
+                """, (business_id, user_id))
+                removed = cur.fetchone()
+                if not removed:
+                    return _json_error("Employee not found or cannot remove the company owner.", 404)
+                _audit(cur, business_id, actor["id"], "member.removed", "membership", removed["id"],
+                       {"user_id": user_id, "role": removed["role"]})
+                return jsonify({"success": True, "message": "Company access removed. The person's BobSave account is unchanged."})
+    finally:
+        conn.close()
+
+
+@business_bp.get("/api/businesses/<int:business_id>/vehicles")
+@_business_endpoint
+def list_vehicles(business_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            user = _current_user(cur)
+            if not user:
+                return _json_error("Authentication required.", 401)
+            if not _require_member(cur, business_id, user["id"]):
+                return _json_error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT id, registration_number, make, model, status, created_at
+                FROM business_vehicles WHERE business_id = %s ORDER BY registration_number
+            """, (business_id,))
+            return jsonify({"vehicles": cur.fetchall()})
+    finally:
+        conn.close()
+
+
+@business_bp.post("/api/businesses/<int:business_id>/vehicles")
+@_business_endpoint
+def add_vehicle(business_id):
+    data = request.get_json(silent=True) or {}
+    registration = str(data.get("registration_number", "")).strip().upper()
+    make = str(data.get("make", "")).strip() or None
+    model = str(data.get("model", "")).strip() or None
+    if not registration or len(registration) > 40:
+        return _json_error("Enter a valid vehicle registration number.", 400)
+    if (make and len(make) > 80) or (model and len(model) > 80):
+        return _json_error("Vehicle make and model must be 80 characters or fewer.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                user = _current_user(cur)
+                if not user:
+                    return _json_error("Authentication required.", 401)
+                if not _require_member(cur, business_id, user["id"], FLEET_ROLES):
+                    return _json_error("You do not have permission to manage fleet vehicles.", 403)
+                cur.execute("""
+                    INSERT INTO business_vehicles (business_id, registration_number, make, model)
+                    VALUES (%s, %s, %s, %s)
+                    RETURNING id, registration_number, make, model, status, created_at
+                """, (business_id, registration, make, model))
+                vehicle = cur.fetchone()
+                _audit(cur, business_id, user["id"], "vehicle.created", "vehicle", vehicle["id"],
+                       {"registration_number": registration})
+                return jsonify({"vehicle": vehicle}), 201
+    except psycopg2.errors.UniqueViolation:
+        return _json_error("That registration number is already registered to this company.", 409)
+    finally:
+        conn.close()
