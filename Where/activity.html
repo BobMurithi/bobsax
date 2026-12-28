@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Activity Log - BobSave">
+    <meta name="theme-color" content="#0ea5e9">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Safeguard">
+    <link rel="manifest" href="/manifest.json">
+    <title>Activity Log - BobSave</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle, #0F2027, #203A43, #2C5364);
+            font-family: 'Arial', sans-serif;
+            color: #fff;
+        }
+
+        .dashboard-header {
+            background: rgba(0, 198, 255, 0.1);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .dashboard-header h1 {
+            font-size: 1.8rem;
+            color: #00C6FF;
+        }
+
+        .top-nav {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .top-nav a {
+            text-decoration: none;
+            color: #66FCF1;
+            font-weight: bold;
+            transition: color 0.3s;
+        }
+
+        .top-nav a:hover {
+            color: #00C6FF;
+        }
+
+        .main-content {
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .page-title {
+            color: #00C6FF;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #00C6FF;
+            padding-bottom: 1rem;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-card {
+            background: rgba(0, 198, 255, 0.1);
+            border: 1px solid rgba(14, 165, 233, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .summary-card h3 {
+            color: #00C6FF;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .plan-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #0ea5e9, #22c55e);
+            color: #000;
+            font-weight: bold;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .plan-badge.free {
+            background: linear-gradient(135deg, #666, #888);
+            color: #fff;
+        }
+
+        .plan-badge.gold {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+        }
+
+        .plan-badge.diamond {
+            background: linear-gradient(135deg, #b9f2ff, #00bfff);
+        }
+
+        .plan-badge.platinum {
+            background: linear-gradient(135deg, #E5E4E2, #A9A9A9);
+        }
+
+        .credits-display {
+            font-size: 2rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #0ea5e9, #22c55e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .credits-label {
+            color: #bbb;
+            font-size: 0.9rem;
+        }
+
+        .last-lookup {
+            background: rgba(0, 255, 136, 0.1);
+            border-left: 4px solid #22c55e;
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            margin-top: 0.5rem;
+        }
+
+        .last-lookup-title {
+            color: #22c55e;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .last-lookup-detail {
+            color: #bbb;
+            font-size: 0.9rem;
+            margin: 0.3rem 0;
+        }
+
+        .device-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .device-item {
+            background: rgba(14, 165, 233, 0.1);
+            border-radius: 8px;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .device-name {
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .device-status {
+            color: #22c55e;
+            font-size: 0.85rem;
+        }
+
+        .filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .filter-group label {
+            color: #66FCF1;
+            font-weight: bold;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 0.5rem;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px solid #00C6FF;
+        }
+
+        .refresh-btn {
+            background: #00C6FF;
+            color: #000;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .refresh-btn:hover {
+            background: #66FCF1;
+        }
+
+        .activity-container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .activity-log {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .activity-entry {
+            background: rgba(0, 198, 255, 0.1);
+            border-left: 4px solid #00C6FF;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+
+        .activity-entry:hover {
+            background: rgba(0, 198, 255, 0.2);
+            transform: translateX(5px);
+        }
+
+        .activity-time {
+            color: #00C6FF;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .activity-type {
+            color: #66FCF1;
+            font-weight: bold;
+            margin-bottom: 0.3rem;
+        }
+
+        .activity-detail {
+            color: #bbb;
+            font-size: 0.9rem;
+            margin: 0.3rem 0;
+        }
+
+        .activity-device {
+            color: #00C6FF;
+            margin-top: 0.5rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: #bbb;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(0, 198, 255, 0.15);
+            border-left: 4px solid #00C6FF;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.8rem;
+            color: #00C6FF;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            color: #bbb;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .activity-log::-webkit-scrollbar,
+        .device-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .activity-log::-webkit-scrollbar-thumb,
+        .device-list::-webkit-scrollbar-thumb {
+            background: #00C6FF;
+            border-radius: 10px;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+        }
+        
+        .mobile-menu-btn span {
+            display: block;
+            width: 25px;
+            height: 3px;
+            background: #00C6FF;
+            margin: 5px 0;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .dashboard-header {
+                flex-wrap: wrap;
+                position: relative;
+                padding: 1rem;
+            }
+            
+            .dashboard-header h1 {
+                font-size: 1.2rem;
+                flex: 1;
+            }
+
+            .top-nav {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: rgba(15, 32, 39, 0.98);
+                flex-direction: column;
+                padding: 15px;
+                gap: 15px;
+                z-index: 9999;
+                border-bottom: 2px solid #00C6FF;
+                text-align: center;
+            }
+            
+            .top-nav.active {
+                display: flex;
+            }
+            
+            .main-content {
+                padding: 1rem;
+            }
+            
+            .page-title {
+                font-size: 1.3rem;
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .filter-group {
+                flex-direction: column;
+            }
+            
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <h1>BobSave - Activity</h1>
+        <button class="mobile-menu-btn" onclick="document.getElementById('topNav').classList.toggle('active')">
+            <span></span><span></span><span></span>
+        </button>
+        <div class="top-nav" id="topNav">
+            <a href="/">Home</a>
+            <a href="/user">Dashboard</a>
+            <a href="/devices">Devices</a>
+            <a href="/imei-lookup">IMEI Lookup</a>
+            <a href="/billing">Billing</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <h2 class="page-title">Activity & Account Summary</h2>
+
+        <div class="summary-grid">
+            <div class="summary-card">
+                <h3>Subscription Plan</h3>
+                <div class="plan-badge" id="plan-badge">Loading...</div>
+                <p style="color: #bbb; margin-top: 0.5rem;" id="plan-details">-</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>Lookup Credits</h3>
+                <div class="credits-display" id="credits-balance">-</div>
+                <div class="credits-label">credits remaining</div>
+                <a href="/imei-lookup" style="color: #00C6FF; font-size: 0.9rem;">+ Buy more credits</a>
+            </div>
+
+            <div class="summary-card">
+                <h3>Last Lookup</h3>
+                <div class="last-lookup" id="last-lookup">
+                    <div class="last-lookup-title">No lookups yet</div>
+                    <div class="last-lookup-detail">Use IMEI lookup to see results here</div>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <h3>Your Devices (<span id="device-count">0</span>)</h3>
+                <div class="device-list" id="device-list">
+                    <div class="empty-state">No devices added yet</div>
+                </div>
+                <a href="/devices" style="color: #00C6FF; font-size: 0.9rem; display: block; margin-top: 0.5rem;">Manage devices</a>
+            </div>
+        </div>
+
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalActivity">0</div>
+                <div class="stat-label">Total Activities</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="deviceCount">0</div>
+                <div class="stat-label">Devices Tracked</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="uniqueIPs">0</div>
+                <div class="stat-label">Unique IPs</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalLookups">0</div>
+                <div class="stat-label">Lookups Used</div>
+            </div>
+        </div>
+
+        <div class="filters">
+            <div class="filter-group">
+                <label for="deviceFilter">Filter by Device:</label>
+                <select id="deviceFilter" onchange="filterActivity()">
+                    <option value="">All Devices</option>
+                </select>
+            </div>
+            <button class="refresh-btn" onclick="loadAllData()">Refresh</button>
+        </div>
+
+        <div class="activity-container">
+            <h3 style="color: #00C6FF; margin-bottom: 1rem;">Location History</h3>
+            <div class="activity-log" id="activity-log">
+                <div class="empty-state">Loading activity...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUserId = null;
+        let allActivities = [];
+        let allDevices = [];
+
+        async function getCurrentUserId() {
+            try {
+                const response = await fetch('/api/me');
+                if (!response.ok) {
+                    window.location.href = '/signin';
+                    return null;
+                }
+                const data = await response.json();
+                if (data.authenticated && data.user_id) {
+                    return data.user_id;
+                }
+                window.location.href = '/signin';
+                return null;
+            } catch (error) {
+                window.location.href = '/signin';
+                return null;
+            }
+        }
+
+        async function loadAllData() {
+            currentUserId = await getCurrentUserId();
+            if (!currentUserId) return;
+            await Promise.all([
+                loadSubscriptionPlan(),
+                loadCredits(),
+                loadLastLookup(),
+                loadDevices(),
+                loadActivity()
+            ]);
+        }
+
+        async function loadSubscriptionPlan() {
+            try {
+                const response = await fetch(`/api/user/device-count/${currentUserId}`);
+                const data = await response.json();
+                
+                const planBadge = document.getElementById('plan-badge');
+                const planDetails = document.getElementById('plan-details');
+                
+                const plan = data.subscription_plan || 'free';
+                const maxDevices = data.max_devices || 1;
+                
+                planBadge.textContent = plan.charAt(0).toUpperCase() + plan.slice(1);
+                planBadge.className = 'plan-badge ' + plan.toLowerCase();
+                planDetails.textContent = `Up to ${maxDevices} device${maxDevices > 1 ? 's' : ''}`;
+            } catch (error) {
+                console.error('Error loading plan:', error);
+            }
+        }
+
+        async function loadCredits() {
+            try {
+                const response = await fetch(`/api/lookup/credits/${currentUserId}`);
+                const data = await response.json();
+                
+                document.getElementById('credits-balance').textContent = data.balance || 0;
+                document.getElementById('totalLookups').textContent = data.lifetime_used || 0;
+            } catch (error) {
+                console.error('Error loading credits:', error);
+            }
+        }
+
+        async function loadLastLookup() {
+            try {
+                const response = await fetch(`/api/lookup/history/${currentUserId}`);
+                const data = await response.json();
+                
+                const lastLookupDiv = document.getElementById('last-lookup');
+                
+                if (data.lookups && data.lookups.length > 0) {
+                    const last = data.lookups[0];
+                    const date = new Date(last.created_at).toLocaleString();
+                    lastLookupDiv.innerHTML = `
+                        <div class="last-lookup-title">${last.lookup_type.toUpperCase()} Lookup</div>
+                        <div class="last-lookup-detail">Identifier: ${last.identifier}</div>
+                        <div class="last-lookup-detail">Date: ${date}</div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading last lookup:', error);
+            }
+        }
+
+        async function loadDevices() {
+            try {
+                const response = await fetch(`/api/devices/${currentUserId}`);
+                const devices = await response.json();
+                allDevices = Array.isArray(devices) ? devices : [];
+                
+                document.getElementById('device-count').textContent = allDevices.length;
+                
+                const deviceList = document.getElementById('device-list');
+                
+                if (allDevices.length === 0) {
+                    deviceList.innerHTML = '<div class="empty-state">No devices added yet</div>';
+                    return;
+                }
+                
+                deviceList.innerHTML = allDevices.map(device => `
+                    <div class="device-item">
+                        <span class="device-name">${device.device_name}</span>
+                        <span class="device-status">Active</span>
+                    </div>
+                `).join('');
+                
+                populateDeviceFilter();
+            } catch (error) {
+                console.error('Error loading devices:', error);
+            }
+        }
+
+        async function loadActivity() {
+            try {
+                allActivities = [];
+                
+                for (const device of allDevices) {
+                    const historyResponse = await fetch(`/api/devices/${device.id}/history`);
+                    const history = await historyResponse.json();
+                    
+                    if (Array.isArray(history)) {
+                        history.forEach(entry => {
+                            allActivities.push({
+                                device_id: device.id,
+                                device_name: device.device_name,
+                                mac_address: device.mac_address,
+                                ip_address: entry.ip_address,
+                                city: entry.city,
+                                country: entry.country,
+                                latitude: entry.latitude,
+                                longitude: entry.longitude,
+                                timestamp: entry.timestamp
+                            });
+                        });
+                    }
+                }
+
+                allActivities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                updateStats();
+                displayActivity(allActivities);
+            } catch (error) {
+                console.error('Error loading activity:', error);
+                document.getElementById('activity-log').innerHTML = '<div class="empty-state">Failed to load activity</div>';
+            }
+        }
+
+        function updateStats() {
+            const uniqueIPs = new Set(allActivities.map(a => a.ip_address)).size;
+            const uniqueDevices = new Set(allActivities.map(a => a.device_id)).size;
+
+            document.getElementById('totalActivity').textContent = allActivities.length;
+            document.getElementById('deviceCount').textContent = uniqueDevices;
+            document.getElementById('uniqueIPs').textContent = uniqueIPs;
+        }
+
+        function populateDeviceFilter() {
+            const filterSelect = document.getElementById('deviceFilter');
+            const currentValue = filterSelect.value;
+
+            filterSelect.innerHTML = '<option value="">All Devices</option>';
+
+            allDevices.forEach(device => {
+                const option = document.createElement('option');
+                option.value = device.id;
+                option.textContent = device.device_name;
+                filterSelect.appendChild(option);
+            });
+
+            filterSelect.value = currentValue;
+        }
+
+        function filterActivity() {
+            const deviceId = document.getElementById('deviceFilter').value;
+            
+            if (deviceId) {
+                const filtered = allActivities.filter(a => a.device_id == deviceId);
+                displayActivity(filtered);
+            } else {
+                displayActivity(allActivities);
+            }
+        }
+
+        function displayActivity(activities) {
+            const activityLog = document.getElementById('activity-log');
+
+            if (!activities || activities.length === 0) {
+                activityLog.innerHTML = '<div class="empty-state">No activity recorded yet</div>';
+                return;
+            }
+
+            activityLog.innerHTML = '';
+
+            activities.forEach(activity => {
+                const entry = document.createElement('div');
+                entry.className = 'activity-entry';
+
+                const timestamp = new Date(activity.timestamp);
+                const timeStr = timestamp.toLocaleString();
+
+                entry.innerHTML = `
+                    <div class="activity-time">${timeStr}</div>
+                    <div class="activity-type">Location Update</div>
+                    <div class="activity-device"><strong>${activity.device_name}</strong></div>
+                    <div class="activity-detail">IP Address: <strong>${activity.ip_address}</strong></div>
+                    <div class="activity-detail">Location: <strong>${activity.city || 'Unknown'}, ${activity.country || 'Unknown'}</strong></div>
+                    <div class="activity-detail">Coordinates: ${activity.latitude?.toFixed(4) || 'N/A'}, ${activity.longitude?.toFixed(4) || 'N/A'}</div>
+                `;
+
+                activityLog.appendChild(entry);
+            });
+        }
+
+        window.addEventListener('load', loadAllData);
+        setInterval(loadAllData, 60000);
+    </script>
+    <script src="/pwa-init.js"></script>
+    <script src="/chatbot-widget.js"></script>
+</body>
+</html>

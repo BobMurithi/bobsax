@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Welcome to BobSave - Your online safety partner.">
+    <title>Welcome to BobSave</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #2D9CDB, #2F80ED);
+            font-family: 'Arial', sans-serif;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .ip-address {
+            font-size: 1.25rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem;
+            border-radius: 8px;
+            display: inline-block;
+            margin-top: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .button-container {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+        .button {
+            background-color: #fff;
+            color: #2D9CDB;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s;
+            text-decoration: none;
+        }
+        .button:hover {
+            background-color: #2D9CDB;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Welcome to BobSave</h1>
+        <h2>Your safety is our priority!</h2>
+        <p>Your IP address is:</p>
+        <div class="ip-address" id="ipAddress">Loading...</div>
+        <div class="button-container">
+            <a href="/home/bob/Documents/signup.html" class="button">Sign Up</a>
+            <a href="/home/bob/Documents/login.html" class="button">Login</a>
+        </div>
+    </div>
+
+    <script>
+        async function fetchIp() {
+            try {
+                const response = await fetch('https://api.ipify.org?format=json');
+                const data = await response.json();
+                document.getElementById('ipAddress').textContent = data.ip;
+            } catch (error) {
+                document.getElementById('ipAddress').textContent = 'Unable to retrieve IP address';
+            }
+        }
+        fetchIp();
+    </script>
+</body>
+</html>

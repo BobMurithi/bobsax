@@ -1,0 +1,13 @@
+A browser window should have opened at the following URL:
+
+https://dash.cloudflare.com/argotunnel?aud=&callback=https%3A%2F%2Flogin.cloudflareaccess.org%2FP6YKgPTaENiJSC0RnLa9zo6swMM8bncLy4-7HyEeDAc%3D
+
+If the browser failed to open, please visit the URL above directly in your browser.
+2026-12-28T05:32:23Z INF Waiting for login...
+2026-12-28T05:33:16Z INF Waiting for login...
+2026-12-28T05:34:09Z INF Waiting for login...
+2026-12-28T05:35:02Z INF Waiting for login...
+2026-12-28T05:35:31Z INF You have successfully logged in.
+If you wish to copy your credentials to a server, they have been saved to:
+C:\Users\admin\.cloudflared\cert.pem
+

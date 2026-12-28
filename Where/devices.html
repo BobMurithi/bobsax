@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO Meta Tags -->
+    <title>Device Management - BobSave | Add & Track Your Devices</title>
+    <meta name="description" content="Add and manage your tracked devices on BobSave. Register devices by IP address, MAC address, or IMEI. View device locations and get routing directions to find them.">
+    <meta name="keywords" content="add device, device management, IP tracking, IMEI lookup, device registration, track phone, find device">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="canonical" href="https://bobsave.co.ke/devices">
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content="Device Management - BobSave">
+    <meta property="og:description" content="Add and manage your tracked devices. Register by IP, MAC, or IMEI and track locations in real-time.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://bobsave.co.ke/devices">
+    
+    <!-- PWA & Theme -->
+    <meta name="theme-color" content="#0ea5e9">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BobSave">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%230f2027' width='180' height='180' rx='40'/><text x='50%' y='50%' font-size='100' fill='%2300d4ff' text-anchor='middle' dominant-baseline='middle' font-weight='bold' font-family='Arial'>🛡</text></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.umd.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle, #0F2027, #203A43, #2C5364);
+            font-family: 'Arial', sans-serif;
+            color: #fff;
+        }
+
+        .dashboard-header {
+            background: rgba(0, 198, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .dashboard-header h1 {
+            color: #00C6FF;
+            font-size: 1.8rem;
+        }
+
+        .top-nav {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .top-nav a {
+            text-decoration: none;
+            color: #66FCF1;
+            font-weight: bold;
+            transition: color 0.3s;
+        }
+
+        .top-nav a:hover {
+            color: #00C6FF;
+        }
+
+        .main-content {
+            padding: 2rem;
+            display: flex;
+            gap: 2rem;
+            min-height: calc(100vh - 80px);
+        }
+
+        .left-panel {
+            flex: 0 0 35%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-title {
+            color: #00C6FF;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #66FCF1;
+            font-weight: bold;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            transition: background 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px solid #00C6FF;
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .accept-button {
+            background-color: #00C6FF;
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: bold;
+            flex: 1;
+        }
+
+        .accept-button:hover {
+            background-color: #66FCF1;
+        }
+
+        .device-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .device {
+            background: rgba(0, 198, 255, 0.15);
+            border-left: 4px solid #00C6FF;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .device-name {
+            color: #00C6FF;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .device-detail {
+            color: #bbb;
+            font-size: 0.9rem;
+            margin: 0.25rem 0;
+        }
+
+        .device-action {
+            margin-top: 0.75rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .device-action button {
+            background: #66FCF1;
+            color: #000;
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .device-action button:hover {
+            background: #00C6FF;
+        }
+
+        #map {
+            flex: 1;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+            min-height: 500px;
+            position: relative;
+        }
+
+        .route-info {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 1rem;
+            border-radius: 8px;
+            z-index: 1000;
+            color: #fff;
+            min-width: 250px;
+        }
+
+        .route-info h3 {
+            color: #00C6FF;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+        }
+
+        .route-info p {
+            margin: 0.3rem 0;
+            font-size: 0.9rem;
+        }
+
+        .route-distance {
+            color: #66FCF1;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .route-duration {
+            color: #ffdd57;
+            font-weight: bold;
+        }
+
+        .message {
+            padding: 0.75rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .success-message {
+            background: rgba(0, 255, 0, 0.2);
+            border: 1px solid #00FF00;
+            color: #00FF00;
+        }
+
+        .error-message {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #FF0000;
+            color: #FF6B6B;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .main-content {
+                flex-direction: column;
+            }
+
+            .left-panel {
+                flex: 0 0 auto;
+                max-height: 400px;
+            }
+
+            .right-panel {
+                flex: 1;
+            }
+
+            #map {
+                min-height: 400px;
+            }
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+        }
+        
+        .mobile-menu-btn span {
+            display: block;
+            width: 25px;
+            height: 3px;
+            background: #00C6FF;
+            margin: 5px 0;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .dashboard-header {
+                flex-wrap: wrap;
+                position: relative;
+                padding: 1rem;
+            }
+            
+            .dashboard-header h1 {
+                font-size: 1.2rem;
+                flex: 1;
+            }
+            
+            .top-nav {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: rgba(15, 32, 39, 0.98);
+                flex-direction: column;
+                padding: 15px;
+                gap: 15px;
+                z-index: 9999;
+                border-bottom: 2px solid #00C6FF;
+                text-align: center;
+            }
+            
+            .top-nav.active {
+                display: flex;
+            }
+            
+            .main-content {
+                padding: 1rem;
+                gap: 1rem;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .form-group input {
+                font-size: 16px;
+            }
+            
+            #map {
+                min-height: 300px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .dashboard-header h1 {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <h1>🖥️ BobSave - Device Manager</h1>
+        <button class="mobile-menu-btn" onclick="document.getElementById('topNav').classList.toggle('active')">
+            <span></span><span></span><span></span>
+        </button>
+        <div class="top-nav" id="topNav">
+            <a href="/">Home</a>
+            <a href="/user">Dashboard</a>
+            <a href="/imei-lookup">IMEI Lookup</a>
+            <a href="/billing">Billing</a>
+            <a href="/activity">Activity</a>
+            <a href="/dashboard/admin">Admin</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- Left Panel: Inputs and Device List -->
+        <div class="left-panel">
+            <h2 class="section-title">➕ Add Device</h2>
+            
+            <div id="messageContainer"></div>
+
+            <div class="form-group">
+                <label for="device-name">Device Name:</label>
+                <input type="text" id="device-name" placeholder="e.g., My Laptop" />
+            </div>
+
+            <div class="form-group">
+                <label for="ip-address">IP Address:</label>
+                <input type="text" id="ip-address" placeholder="e.g., 192.168.1.1" />
+            </div>
+
+            <div class="form-group">
+                <label for="mac-address">MAC Address (Optional):</label>
+                <input type="text" id="mac-address" placeholder="e.g., AA:BB:CC:DD:EE:FF" />
+                <div style="background: rgba(255, 193, 7, 0.1); border-left: 3px solid #FFC107; padding: 8px 12px; margin-top: 8px; border-radius: 0 6px 6px 0; font-size: 0.85rem; color: #FFC107;">
+                    <strong>Note:</strong> For accurate MAC tracking, turn OFF "Random MAC Address" in your device's WiFi settings. Random MAC addresses change regularly and cannot be reliably tracked.
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="imei">IMEI (Optional):</label>
+                <input type="text" id="imei" placeholder="e.g., 123456789012345" />
+            </div>
+
+            <div class="button-group">
+                <button id="add-device" class="accept-button">Add Device</button>
+            </div>
+
+            <h2 class="section-title" style="margin-top: 1.5rem;">📱 Your Devices</h2>
+            
+            <div id="credits-display" style="background: rgba(14, 165, 233, 0.1); border: 1px solid #00C6FF; border-radius: 8px; padding: 12px; margin-bottom: 1rem; text-align: center;">
+                <span style="color: #00C6FF; font-weight: bold;">🎯 Lookup Credits: <span id="credits-balance">...</span></span>
+                <p style="color: #aaa; font-size: 0.85rem; margin-top: 5px;">First lookup is FREE!</p>
+            </div>
+            
+            <!-- Device Search/Selector -->
+            <div style="margin-bottom: 1rem;">
+                <label style="color: #66FCF1; font-weight: bold; display: block; margin-bottom: 0.5rem;">🔍 Search & Select Device:</label>
+                <select id="device-selector" style="width: 100%; padding: 12px; border-radius: 8px; border: 2px solid #00C6FF; background: rgba(0, 198, 255, 0.1); color: #fff; font-size: 1rem; cursor: pointer;">
+                    <option value="">-- Select a device to view --</option>
+                </select>
+            </div>
+            
+            <!-- Selected Device Details -->
+            <div id="selected-device" style="display: none;">
+                <div id="device-details" class="device" style="margin-bottom: 1rem;"></div>
+            </div>
+            
+            <!-- All Devices List (collapsed) -->
+            <details style="margin-top: 1rem;">
+                <summary style="color: #00C6FF; cursor: pointer; font-weight: bold; padding: 10px; background: rgba(0, 198, 255, 0.1); border-radius: 8px;">📋 View All Devices (<span id="device-count">0</span>)</summary>
+                <div class="device-list" id="device-list" style="max-height: 300px; margin-top: 10px;">
+                    <p style="color: #bbb; text-align: center;">Loading devices...</p>
+                </div>
+            </details>
+        </div>
+
+        <!-- Right Panel: Map -->
+        <div class="right-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <h2 class="section-title" style="margin: 0;">🗺️ Device Locations</h2>
+                <button id="update-location-btn" onclick="updateMyLocation()" style="background: linear-gradient(135deg, #00C6FF, #0072FF); color: #fff; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 5px;">
+                    <span>📍</span> Update My Location
+                </button>
+            </div>
+            <div id="location-status" style="display: none; padding: 8px; border-radius: 5px; margin-bottom: 10px; font-size: 0.85rem;"></div>
+            <div id="map"></div>
+        </div>
+    </div>
+    
+    <!-- Payment Modal for Lookup Credits -->
+    <div id="payment-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 9999; justify-content: center; align-items: center;">
+        <div style="background: linear-gradient(135deg, #0F2027, #203A43); border: 2px solid #00C6FF; border-radius: 15px; padding: 2rem; max-width: 500px; width: 90%; text-align: center;">
+            <h2 style="color: #00C6FF; margin-bottom: 1rem;">🔒 Get More Lookups</h2>
+            <p style="color: #bbb; margin-bottom: 1.5rem;">You've used your free lookup. Choose a plan to continue tracking devices.</p>
+            
+            <div style="display: grid; gap: 1rem;">
+                <div onclick="purchasePlan('starter')" style="background: rgba(14, 165, 233, 0.1); border: 1px solid #00C6FF; border-radius: 10px; padding: 1rem; cursor: pointer; transition: all 0.3s;">
+                    <div style="font-size: 1.2rem; font-weight: bold; color: #fff;">Starter</div>
+                    <div style="color: #22c55e; font-size: 1.5rem; font-weight: bold;">KSh 150</div>
+                    <div style="color: #aaa;">5 device lookups</div>
+                </div>
+                
+                <div onclick="purchasePlan('standard')" style="background: rgba(0, 255, 136, 0.1); border: 2px solid #22c55e; border-radius: 10px; padding: 1rem; cursor: pointer; transition: all 0.3s; position: relative;">
+                    <div style="position: absolute; top: -10px; right: 10px; background: #22c55e; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold;">POPULAR</div>
+                    <div style="font-size: 1.2rem; font-weight: bold; color: #fff;">Standard</div>
+                    <div style="color: #22c55e; font-size: 1.5rem; font-weight: bold;">KSh 280</div>
+                    <div style="color: #aaa;">10 device lookups</div>
+                </div>
+                
+                <div onclick="purchasePlan('pro')" style="background: rgba(14, 165, 233, 0.1); border: 1px solid #00C6FF; border-radius: 10px; padding: 1rem; cursor: pointer; transition: all 0.3s;">
+                    <div style="font-size: 1.2rem; font-weight: bold; color: #fff;">Pro</div>
+                    <div style="color: #22c55e; font-size: 1.5rem; font-weight: bold;">KSh 500</div>
+                    <div style="color: #aaa;">20 device lookups</div>
+                </div>
+            </div>
+            
+            <button onclick="closePaymentModal()" style="margin-top: 1.5rem; background: transparent; border: 1px solid #666; color: #aaa; padding: 10px 25px; border-radius: 6px; cursor: pointer;">Cancel</button>
+        </div>
+    </div>
+    
+    <!-- Subscription Modal for Device Limits -->
+    <div id="subscription-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 9999; justify-content: center; align-items: center;">
+        <div style="background: linear-gradient(135deg, #0F2027, #203A43); border: 2px solid #FFD700; border-radius: 15px; padding: 2rem; max-width: 600px; width: 90%; text-align: center;">
+            <h2 style="color: #FFD700; margin-bottom: 1rem;">📱 Upgrade Your Plan</h2>
+            <p style="color: #bbb; margin-bottom: 1.5rem;">You've reached your device limit. Upgrade to add more devices and unlock premium features!</p>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
+                <div onclick="purchaseSubscription('gold')" style="background: rgba(255, 215, 0, 0.1); border: 2px solid #FFD700; border-radius: 10px; padding: 1rem; cursor: pointer; transition: all 0.3s;">
+                    <div style="font-size: 1.5rem;">🥇</div>
+                    <div style="font-size: 1.2rem; font-weight: bold; color: #FFD700;">Gold</div>
+                    <div style="color: #22c55e; font-size: 1.3rem; font-weight: bold;">KSh 500/mo</div>
+                    <div style="color: #aaa; font-size: 0.85rem;">10 Devices</div>
+                    <div style="color: #aaa; font-size: 0.85rem;">IMEI Verification</div>
+                </div>
+                
+                <div onclick="purchaseSubscription('diamond')" style="background: rgba(185, 242, 255, 0.1); border: 2px solid #B9F2FF; border-radius: 10px; padding: 1rem; cursor: pointer; transition: all 0.3s; position: relative;">
+                    <div style="position: absolute; top: -10px; right: 10px; background: #22c55e; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold;">BEST VALUE</div>
+                    <div style="font-size: 1.5rem;">💎</div>
+                    <div style="font-size: 1.2rem; font-weight: bold; color: #B9F2FF;">Diamond</div>
+                    <div style="color: #22c55e; font-size: 1.3rem; font-weight: bold;">KSh 1,500/mo</div>
+                    <div style="color: #aaa; font-size: 0.85rem;">25 Devices</div>
+                    <div style="color: #aaa; font-size: 0.85rem;">Location History</div>
+                </div>
+                
+                <div onclick="purchaseSubscription('platinum')" style="background: rgba(229, 228, 226, 0.1); border: 2px solid #E5E4E2; border-radius: 10px; padding: 1rem; cursor: pointer; transition: all 0.3s;">
+                    <div style="font-size: 1.5rem;">👑</div>
+                    <div style="font-size: 1.2rem; font-weight: bold; color: #E5E4E2;">Platinum</div>
+                    <div style="color: #22c55e; font-size: 1.3rem; font-weight: bold;">KSh 5,000/mo</div>
+                    <div style="color: #aaa; font-size: 0.85rem;">50 Devices</div>
+                    <div style="color: #aaa; font-size: 0.85rem;">Full Fleet Control</div>
+                </div>
+            </div>
+            
+            <div style="margin-top: 1rem;">
+                <a href="/billing" style="color: #00C6FF; text-decoration: none; font-size: 0.9rem;">View all plans and features →</a>
+            </div>
+            
+            <button onclick="closeSubscriptionModal()" style="margin-top: 1.5rem; background: transparent; border: 1px solid #666; color: #aaa; padding: 10px 25px; border-radius: 6px; cursor: pointer;">Maybe Later</button>
+        </div>
+    </div>
+
+    <script>
+        let currentUserId = null;
+        let map = null;
+        let deviceMarkers = {};
+        let userMarker = null;
+        let routingControl = null;
+        let userLocation = null;
+        let userImage = 'https://via.placeholder.com/150';
+        let userCredits = 1; // Default 1 free lookup
+        
+        // Update user location using browser GPS
+        async function updateMyLocation() {
+            const btn = document.getElementById('update-location-btn');
+            const statusDiv = document.getElementById('location-status');
+            
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> Getting location...';
+            statusDiv.style.display = 'block';
+            statusDiv.style.background = 'rgba(0, 198, 255, 0.2)';
+            statusDiv.style.color = '#00C6FF';
+            statusDiv.textContent = 'Requesting GPS access...';
+            
+            if (!navigator.geolocation) {
+                statusDiv.style.background = 'rgba(255, 68, 68, 0.2)';
+                statusDiv.style.color = '#ff4444';
+                statusDiv.textContent = 'GPS not supported by your browser';
+                btn.disabled = false;
+                btn.innerHTML = '<span>📍</span> Update My Location';
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    statusDiv.textContent = 'Getting your address...';
+                    
+                    // Reverse geocode to get city/country
+                    let city = '';
+                    let country = '';
+                    try {
+                        const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+                        const geoData = await geoRes.json();
+                        city = geoData.address?.city || geoData.address?.town || geoData.address?.village || '';
+                        country = geoData.address?.country || '';
+                    } catch (e) {
+                        console.log('Reverse geocode failed:', e);
+                    }
+                    
+                    // Update server session
+                    try {
+                        await fetch('/api/update-location', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ latitude: lat, longitude: lng, city, country })
+                        });
+                        
+                        // Update local state
+                        userLocation = { lat, lng, city, country };
+                        
+                        // Update map marker
+                        if (userMarker) {
+                            map.removeLayer(userMarker);
+                        }
+                        userMarker = L.marker([lat, lng], {
+                            icon: L.icon({
+                                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+                                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                                iconSize: [25, 41],
+                                iconAnchor: [12, 41],
+                                popupAnchor: [1, -34]
+                            })
+                        }).addTo(map).bindPopup(`<b>📍 You are here</b><br>${city}${city && country ? ', ' : ''}${country}`);
+                        
+                        statusDiv.style.background = 'rgba(0, 255, 136, 0.2)';
+                        statusDiv.style.color = '#22c55e';
+                        statusDiv.textContent = `Location updated: ${city || 'Unknown'}${city && country ? ', ' : ''}${country || ''}`;
+                        
+                        setTimeout(() => { statusDiv.style.display = 'none'; }, 3000);
+                    } catch (error) {
+                        statusDiv.style.background = 'rgba(255, 68, 68, 0.2)';
+                        statusDiv.style.color = '#ff4444';
+                        statusDiv.textContent = 'Failed to update location';
+                    }
+                    
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>📍</span> Update My Location';
+                },
+                (error) => {
+                    statusDiv.style.background = 'rgba(255, 68, 68, 0.2)';
+                    statusDiv.style.color = '#ff4444';
+                    if (error.code === 1) {
+                        statusDiv.textContent = 'Location access denied. Please allow GPS access.';
+                    } else if (error.code === 2) {
+                        statusDiv.textContent = 'Unable to get location. Try again.';
+                    } else {
+                        statusDiv.textContent = 'Location request timed out. Try again.';
+                    }
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>📍</span> Update My Location';
+                },
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+            );
+        }
+        
+        // Initialize: Get current user from server session including login location (Point A)
+        async function initializeUser() {
+            try {
+                const response = await fetch('/api/me');
+                if (!response.ok) {
+                    window.location.href = '/signin';
+                    return false;
+                }
+                const data = await response.json();
+                if (data.authenticated && data.user_id) {
+                    currentUserId = data.user_id;
+                    
+                    // Set Point A from login IP location
+                    if (data.login_location && data.login_location.latitude && data.login_location.longitude) {
+                        userLocation = {
+                            lat: data.login_location.latitude,
+                            lng: data.login_location.longitude,
+                            city: data.login_location.city,
+                            country: data.login_location.country,
+                            ip: data.login_ip
+                        };
+                        console.log('Point A set from login IP:', userLocation);
+                    }
+                    return true;
+                } else {
+                    window.location.href = '/signin';
+                    return false;
+                }
+            } catch (error) {
+                console.error('Auth check failed:', error);
+                window.location.href = '/signin';
+                return false;
+            }
+        }
+        
+        // Load and display credits
+        async function loadCredits() {
+            try {
+                const response = await fetch(`/api/lookup/credits/${currentUserId}`);
+                const data = await response.json();
+                userCredits = data.balance || 0;
+                document.getElementById('credits-balance').textContent = userCredits;
+                document.getElementById('credits-balance').style.color = userCredits > 0 ? '#22c55e' : '#FF6B6B';
+            } catch (error) {
+                console.error('Error loading credits:', error);
+                document.getElementById('credits-balance').textContent = '1';
+            }
+        }
+        
+        // Show payment modal
+        function showPaymentModal() {
+            document.getElementById('payment-modal').style.display = 'flex';
+        }
+        
+        // Close payment modal
+        function closePaymentModal() {
+            document.getElementById('payment-modal').style.display = 'none';
+        }
+        
+        // Show subscription modal
+        function showSubscriptionModal() {
+            document.getElementById('subscription-modal').style.display = 'flex';
+        }
+        
+        // Close subscription modal
+        function closeSubscriptionModal() {
+            document.getElementById('subscription-modal').style.display = 'none';
+        }
+        
+        // Purchase subscription plan → WhatsApp request
+        const subPlanNames = {
+            'gold': '🥇 Gold (10 Devices) - KSh 500/mo',
+            'diamond': '💎 Diamond (25 Devices) - KSh 1,500/mo',
+            'platinum': '👑 Platinum (50 Devices) - KSh 5,000/mo'
+        };
+        async function purchaseSubscription(planId) {
+            try {
+                const response = await fetch('/api/service/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: currentUserId,
+                        service_type: 'subscription',
+                        plan_id: planId,
+                        plan_name: subPlanNames[planId] || planId
+                    })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    closeSubscriptionModal();
+                    document.getElementById('messageContainer').innerHTML =
+                        `<div class="message success-message">
+                            ✅ Request #${data.request_id} sent!
+                            <a href="${data.whatsapp_url}" target="_blank"
+                               style="margin-left:10px;background:#25D366;color:#fff;padding:6px 14px;border-radius:15px;text-decoration:none;font-weight:bold;">
+                               📲 Open WhatsApp
+                            </a>
+                            <span style="color:#aaa;font-size:13px;display:block;margin-top:6px;">Admin will activate your plan shortly.</span>
+                        </div>`;
+                    window.open(data.whatsapp_url, '_blank');
+                    setTimeout(() => document.getElementById('messageContainer').innerHTML = '', 15000);
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        // Check device limit before adding
+        async function checkDeviceLimit() {
+            try {
+                const response = await fetch(`/api/user/device-count/${currentUserId}`);
+                const data = await response.json();
+                return {
+                    canAdd: data.device_count < data.max_devices,
+                    deviceCount: data.device_count,
+                    maxDevices: data.max_devices,
+                    subscription: data.subscription
+                };
+            } catch (error) {
+                console.error('Error checking device limit:', error);
+                return { canAdd: true, deviceCount: 0, maxDevices: 1 };
+            }
+        }
+        
+        // Purchase lookup credit plan → WhatsApp request
+        const creditPlanNames = {
+            'starter': 'Starter (5 lookups) - KSh 150',
+            'standard': 'Standard (10 lookups) - KSh 280',
+            'pro': 'Pro (20 lookups) - KSh 500'
+        };
+        async function purchasePlan(planId) {
+            try {
+                const response = await fetch('/api/service/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: currentUserId,
+                        service_type: 'credits',
+                        plan_id: planId,
+                        plan_name: creditPlanNames[planId] || planId
+                    })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    closePaymentModal();
+                    document.getElementById('messageContainer').innerHTML =
+                        `<div class="message success-message">
+                            ✅ Request #${data.request_id} recorded!
+                            <a href="${data.whatsapp_url}" target="_blank"
+                               style="margin-left:10px;background:#25D366;color:#fff;padding:6px 14px;border-radius:15px;text-decoration:none;font-weight:bold;">
+                               📲 Open WhatsApp
+                            </a>
+                            <span style="color:#aaa;font-size:13px;display:block;margin-top:6px;">Admin will add your credits shortly.</span>
+                        </div>`;
+                    window.open(data.whatsapp_url, '_blank');
+                    setTimeout(() => document.getElementById('messageContainer').innerHTML = '', 15000);
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function checkPaymentSuccess() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('credits_session_id') || urlParams.has('subscription_session_id')) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+        
+        // Use credit before viewing device
+        async function useCredit(lookupType, identifier) {
+            if (userCredits <= 0) {
+                showPaymentModal();
+                return false;
+            }
+            
+            try {
+                const response = await fetch('/api/lookup/use', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: currentUserId,
+                        lookup_type: lookupType,
+                        identifier: identifier
+                    })
+                });
+                
+                const data = await response.json();
+                if (response.status === 402) {
+                    showPaymentModal();
+                    return false;
+                }
+                
+                if (data.success) {
+                    userCredits--;
+                    document.getElementById('credits-balance').textContent = userCredits;
+                    document.getElementById('credits-balance').style.color = userCredits > 0 ? '#22c55e' : '#FF6B6B';
+                    return true;
+                }
+                return false;
+            } catch (error) {
+                console.error('Error using credit:', error);
+                return true; // Allow view on error to not block user
+            }
+        }
+
+        // Get user's current location
+        function getUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        
+                        // Get city/country via reverse geocoding
+                        let city = '';
+                        let country = '';
+                        try {
+                            const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+                            const geoData = await geoRes.json();
+                            city = geoData.address?.city || geoData.address?.town || geoData.address?.village || '';
+                            country = geoData.address?.country || '';
+                        } catch (e) { console.log('Reverse geocode failed'); }
+                        
+                        userLocation = { lat, lng, city, country };
+                        console.log(`User GPS location: ${lat}, ${lng} - ${city}, ${country}`);
+                        
+                        // Save to server session
+                        fetch('/api/update-location', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ latitude: lat, longitude: lng, city, country })
+                        }).catch(e => console.log('Session update failed:', e));
+                        
+                        updateUserMarker();
+                        map.setView([lat, lng], 12);
+                    },
+                    (error) => {
+                        console.log('Geolocation error:', error);
+                        const messageDiv = document.getElementById('message-container');
+                        if (messageDiv) {
+                            messageDiv.innerHTML = '<div class="message error-message">Please enable location access to see your position on the map.</div>';
+                            setTimeout(() => { messageDiv.innerHTML = ''; }, 5000);
+                        }
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0
+                    }
+                );
+            }
+        }
+
+        // Create circular user profile marker
+        function createUserIcon() {
+            const svgString = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="50" height="50">
+                    <defs>
+                        <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+                            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.5"/>
+                        </filter>
+                    </defs>
+                    <circle cx="50" cy="50" r="48" fill="#00C6FF" filter="url(#shadow)" stroke="#fff" stroke-width="2"/>
+                    <circle cx="50" cy="50" r="45" fill="#00C6FF" opacity="0.8"/>
+                    <image href="${userImage}" x="10" y="10" width="80" height="80" preserveAspectRatio="xMidYMid slice" clip-path="circle(45px at 50px 50px)"/>
+                </svg>
+            `;
+            const icon = L.divIcon({
+                html: svgString,
+                iconSize: [50, 50],
+                iconAnchor: [25, 25],
+                popupAnchor: [0, -25]
+            });
+            return icon;
+        }
+
+        // Update user marker on map
+        function updateUserMarker() {
+            if (!map || !userLocation) return;
+            
+            if (userMarker) {
+                map.removeLayer(userMarker);
+            }
+            
+            const locationText = userLocation.city && userLocation.country 
+                ? `${userLocation.city}, ${userLocation.country}` 
+                : (userLocation.city || userLocation.country || '');
+            
+            userMarker = L.marker([userLocation.lat, userLocation.lng], {
+                icon: L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41],
+                    popupAnchor: [1, -34]
+                })
+            }).addTo(map).bindPopup(`<b>📍 You are here</b><br>${locationText}`);
+        }
+
+        // Initialize map with layer control
+        function initMap() {
+            if (!map) {
+                map = L.map('map').setView([20, 0], 2);
+                
+                // Define different map layers
+                const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors',
+                    maxZoom: 19,
+                    name: 'Street View'
+                });
+
+                const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Tiles &copy; Esri',
+                    maxZoom: 18,
+                    name: 'Satellite'
+                });
+
+                const hybridLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors',
+                    maxZoom: 19,
+                    name: 'Hybrid'
+                });
+
+                const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '© CartoDB',
+                    maxZoom: 19,
+                    name: 'Dark Mode'
+                });
+
+                // Add default layer
+                streetLayer.addTo(map);
+
+                // Create layer control object
+                const baseLayers = {
+                    '🗺️ Street View': streetLayer,
+                    '📡 Satellite': satelliteLayer,
+                    '🌙 Dark Mode': darkLayer,
+                    '🛰️ Hybrid': hybridLayer
+                };
+
+                // Add layer control to map
+                L.control.layers(baseLayers, null, { position: 'topright', collapsed: false }).addTo(map);
+                
+                getUserLocation();
+            }
+        }
+
+        // Store device data for route display
+        let deviceData = {};
+        let selectedDeviceId = null;
+        
+        // Load devices and populate selector
+        async function loadDevices() {
+            try {
+                const response = await fetch(`/api/devices/${currentUserId}`);
+                const devices = await response.json();
+
+                const deviceList = document.getElementById('device-list');
+                const deviceSelector = document.getElementById('device-selector');
+                const deviceCount = document.getElementById('device-count');
+                deviceList.innerHTML = '';
+                deviceData = {};
+
+                // Clear existing device markers and routes (but NOT userMarker - managed separately)
+                Object.values(deviceMarkers).forEach(marker => map.removeLayer(marker));
+                deviceMarkers = {};
+                map.eachLayer(layer => {
+                    if (layer instanceof L.Polyline && !(layer instanceof L.Marker)) {
+                        map.removeLayer(layer);
+                    }
+                });
+
+                if (!Array.isArray(devices) || devices.length === 0) {
+                    deviceList.innerHTML = '<p style="color: #bbb; text-align: center;">No devices tracked yet</p>';
+                    deviceSelector.innerHTML = '<option value="">-- No devices yet --</option>';
+                    deviceCount.textContent = '0';
+                    document.getElementById('selected-device').style.display = 'none';
+                    return;
+                }
+
+                // Update device count
+                deviceCount.textContent = devices.length;
+
+                // Populate dropdown selector
+                deviceSelector.innerHTML = '<option value="">-- Select a device to view --</option>';
+                devices.forEach(device => {
+                    deviceData[device.id] = device;
+                    const option = document.createElement('option');
+                    option.value = device.id;
+                    option.textContent = `${device.device_name} (${device.ip_address || 'No IP'})`;
+                    deviceSelector.appendChild(option);
+                    
+                    // Add to collapsed list
+                    const deviceEl = document.createElement('div');
+                    deviceEl.className = 'device';
+                    deviceEl.style.cursor = 'pointer';
+                    deviceEl.onclick = () => selectDevice(device.id);
+                    deviceEl.innerHTML = `
+                        <div class="device-name">${device.device_name}</div>
+                        <div class="device-detail"><strong>IP:</strong> ${device.ip_address || 'N/A'}</div>
+                        <div class="device-detail"><strong>Last Seen:</strong> ${new Date(device.last_seen).toLocaleString()}</div>
+                    `;
+                    deviceList.appendChild(deviceEl);
+                });
+
+                // Auto-select first device if user has credits
+                if (devices.length > 0 && userCredits > 0) {
+                    selectDevice(devices[0].id);
+                    deviceSelector.value = devices[0].id;
+                } else if (devices.length > 0 && userCredits <= 0) {
+                    // Show message that credits are needed to view locations
+                    document.getElementById('selected-device').innerHTML = `
+                        <div style="text-align: center; padding: 20px;">
+                            <div style="font-size: 3rem; margin-bottom: 15px;">🔒</div>
+                            <h3 style="color: #FF6B6B; margin-bottom: 10px;">No Credits Available</h3>
+                            <p style="color: #bbb; margin-bottom: 20px;">Purchase credits to view device locations and routes.</p>
+                            <button onclick="showPaymentModal()" style="background: linear-gradient(135deg, #00C6FF, #0072FF); color: white; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: bold;">🛒 Buy Credits</button>
+                        </div>
+                    `;
+                    document.getElementById('selected-device').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading devices:', error);
+                document.getElementById('device-list').innerHTML = '<p style="color: #FF6B6B;">Failed to load devices</p>';
+            }
+        }
+        
+        // Select and display a single device
+        function selectDevice(deviceId) {
+            const device = deviceData[deviceId];
+            if (!device) return;
+            
+            // Check if user has credits before showing device location
+            if (userCredits <= 0) {
+                showPaymentModal();
+                return;
+            }
+            
+            selectedDeviceId = deviceId;
+            document.getElementById('device-selector').value = deviceId;
+            
+            // Clear existing device markers (keep user marker)
+            Object.values(deviceMarkers).forEach(marker => map.removeLayer(marker));
+            deviceMarkers = {};
+            map.eachLayer(layer => {
+                if (layer instanceof L.Polyline && !(layer instanceof L.Marker)) {
+                    map.removeLayer(layer);
+                }
+            });
+            
+            // Show selected device details
+            const detailsDiv = document.getElementById('device-details');
+            detailsDiv.innerHTML = `
+                <div class="device-name" style="font-size: 1.3rem; margin-bottom: 10px;">${device.device_name}</div>
+                <div class="device-detail"><strong>IP:</strong> ${device.ip_address || 'N/A'}</div>
+                ${device.mac_address && device.mac_address !== 'N/A' ? `<div class="device-detail"><strong>MAC:</strong> ${device.mac_address}</div>` : ''}
+                ${device.imei ? `<div class="device-detail"><strong>IMEI:</strong> ${device.imei}</div>` : ''}
+                <div class="device-detail"><strong>Last Seen:</strong> ${new Date(device.last_seen).toLocaleString()}</div>
+                <div class="device-action" style="margin-top: 15px;">
+                    <button onclick="showDeviceRoute(${device.id}, ${device.latitude || 0}, ${device.longitude || 0}, '${device.ip_address || ''}', '${device.device_name}')" style="width: 100%;">📍 Show Route to ${device.device_name}</button>
+                    ${device.imei ? `<button onclick="lookupImei('${device.imei}')" style="background: #22c55e; color: #000; margin-top: 8px; width: 100%;">🔍 Verify IMEI</button>` : ''}
+                    <button onclick="confirmDeleteDevice(${device.id}, '${device.device_name}')" style="background: #ff4444; color: #fff; margin-top: 8px; width: 100%;">🗑️ Delete Device</button>
+                </div>
+            `;
+            document.getElementById('selected-device').style.display = 'block';
+            
+            // Add only this device's marker
+            if (device.latitude && device.longitude && device.latitude !== 0 && device.longitude !== 0) {
+                const marker = L.marker([device.latitude, device.longitude], {
+                    icon: L.icon({
+                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                        iconSize: [25, 41],
+                        iconAnchor: [12, 41],
+                        popupAnchor: [1, -34]
+                    })
+                }).addTo(map).bindPopup(`<b>${device.device_name}</b><br>IP: ${device.ip_address || 'N/A'}`).openPopup();
+                deviceMarkers[device.id] = marker;
+                
+                // Fit map to show user and device
+                if (userLocation && userLocation.lat && userLocation.lng) {
+                    map.fitBounds([[userLocation.lat, userLocation.lng], [device.latitude, device.longitude]], { padding: [50, 50] });
+                } else {
+                    map.setView([device.latitude, device.longitude], 14);
+                }
+            }
+        }
+        
+        // Handle device selector change
+        document.getElementById('device-selector').addEventListener('change', function() {
+            if (this.value) {
+                selectDevice(parseInt(this.value));
+            }
+        });
+        
+        // Show route to specific device (on-demand)
+        async function showDeviceRoute(deviceId, latitude, longitude, ipAddress, deviceName) {
+            // Check if user has credits before showing route
+            if (userCredits <= 0) {
+                showPaymentModal();
+                return;
+            }
+            
+            if (!userLocation || !userLocation.lat || !userLocation.lng) {
+                alert('Unable to determine your location. Please try again.');
+                return;
+            }
+            
+            // Use a credit for this lookup
+            const creditUsed = await useCredit('route', deviceId.toString());
+            if (!creditUsed) {
+                return; // useCredit already shows payment modal if needed
+            }
+            
+            // Clear existing route lines
+            map.eachLayer(layer => {
+                if (layer instanceof L.Polyline && !(layer instanceof L.Marker)) {
+                    map.removeLayer(layer);
+                }
+            });
+            
+            let deviceLat = latitude;
+            let deviceLng = longitude;
+            
+            // If no coordinates, try to get from IP
+            if ((!deviceLat || deviceLat === 0) && ipAddress) {
+                try {
+                    const geoResp = await fetch(`https://ipapi.co/${ipAddress}/json/`);
+                    const geoData = await geoResp.json();
+                    if (geoData.latitude && geoData.longitude) {
+                        deviceLat = geoData.latitude;
+                        deviceLng = geoData.longitude;
+                    }
+                } catch (e) {
+                    console.error('IP lookup failed:', e);
+                }
+            }
+            
+            if (!deviceLat || deviceLat === 0) {
+                alert('Could not determine device location.');
+                return;
+            }
+            
+            // Draw route line
+            const routeLine = L.polyline([
+                [userLocation.lat, userLocation.lng],
+                [deviceLat, deviceLng]
+            ], {
+                color: '#0ea5e9',
+                weight: 4,
+                opacity: 0.9,
+                dashArray: '10, 5'
+            }).addTo(map);
+            
+            // Calculate distance
+            const distance = calculateDistance(userLocation.lat, userLocation.lng, deviceLat, deviceLng);
+            
+            // Fit bounds to show route
+            map.fitBounds([[userLocation.lat, userLocation.lng], [deviceLat, deviceLng]], { padding: [50, 50] });
+            
+            // Show route info
+            showRouteInfo(distance, Math.round(distance * 2), 'straight line', deviceName, false);
+            
+            // Try to get actual road route
+            try {
+                const routeData = await fetchRoute(userLocation.lat, userLocation.lng, deviceLat, deviceLng);
+                if (routeData && routeData.success && routeData.coordinates) {
+                    map.removeLayer(routeLine);
+                    const coords = routeData.coordinates.map(c => [c[1], c[0]]);
+                    L.polyline(coords, {
+                        color: '#0ea5e9',
+                        weight: 4,
+                        opacity: 0.9
+                    }).addTo(map);
+                    
+                    const distanceKm = (routeData.distance / 1000).toFixed(2);
+                    const durationMin = Math.round(routeData.duration / 60);
+                    showRouteInfo(distanceKm, durationMin, 'via roads', deviceName, false);
+                }
+            } catch (e) {
+                console.log('Road route unavailable, using straight line');
+            }
+        }
+
+        async function lookupImei(imei) {
+            const messageDiv = document.getElementById('messageContainer');
+            try {
+                const creditUsed = await useCredit('imei', imei);
+                if (!creditUsed) {
+                    return;
+                }
+                const response = await fetch(`/api/imei/lookup/${imei}`);
+                const data = await response.json();
+                if (response.ok) {
+                    // Update device location if data contains it (carrier-grade lookup)
+                    if (data.latitude && data.longitude) {
+                        alert(`Carrier-Grade IMEI Match Found!\nModel: ${data.model || 'Unknown'}\nLocation: ${data.latitude}, ${data.longitude}\nCity: ${data.city || 'N/A'}`);
+                        // Optionally update DB here
+                    } else {
+                        alert(`IMEI Details:\nModel: ${data.model || 'Unknown'}\nBrand: ${data.brand || 'Unknown'}\nStatus: ${data.status || 'Valid'}`);
+                    }
+                } else {
+                    alert(`Error: ${data.error}`);
+                }
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        }
+        
+        // Confirm delete device with modal
+        function confirmDeleteDevice(deviceId, deviceName) {
+            // Create confirmation modal
+            let modal = document.getElementById('delete-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'delete-modal';
+                modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 10000;';
+                document.body.appendChild(modal);
+            }
+            
+            modal.innerHTML = `
+                <div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border: 2px solid #ff4444; border-radius: 16px; padding: 30px; max-width: 400px; text-align: center; box-shadow: 0 10px 40px rgba(255,68,68,0.3);">
+                    <div style="font-size: 3rem; margin-bottom: 15px;">⚠️</div>
+                    <h2 style="color: #ff4444; margin: 0 0 15px 0;">Delete Device?</h2>
+                    <p style="color: #ccc; margin-bottom: 25px; font-size: 1.1rem;">
+                        Are you sure you want to delete <strong style="color: #fff;">"${deviceName}"</strong>?<br>
+                        <small style="color: #888;">This action cannot be undone.</small>
+                    </p>
+                    <div style="display: flex; gap: 15px; justify-content: center;">
+                        <button onclick="closeDeleteModal()" style="background: #444; color: #fff; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-size: 1rem;">Cancel</button>
+                        <button onclick="deleteDevice(${deviceId})" style="background: #ff4444; color: #fff; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: bold;">🗑️ Delete</button>
+                    </div>
+                </div>
+            `;
+            modal.style.display = 'flex';
+        }
+        
+        // Close delete modal
+        function closeDeleteModal() {
+            const modal = document.getElementById('delete-modal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        // Delete device
+        async function deleteDevice(deviceId) {
+            const messageDiv = document.getElementById('messageContainer');
+            closeDeleteModal();
+            
+            try {
+                const response = await fetch(`/api/devices/${deviceId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    messageDiv.innerHTML = '<div class="message success-message">Device deleted successfully!</div>';
+                    loadDevices(); // Refresh device list
+                    setTimeout(() => messageDiv.innerHTML = '', 3000);
+                } else {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to delete device');
+                }
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="message error-message">Error: ${error.message}</div>`;
+                setTimeout(() => messageDiv.innerHTML = '', 5000);
+            }
+        }
+
+        // Add device
+        async function addDevice() {
+            const deviceName = document.getElementById('device-name').value;
+            const ipAddress = document.getElementById('ip-address').value;
+            const macAddress = document.getElementById('mac-address').value;
+            const imei = document.getElementById('imei').value;
+            const messageDiv = document.getElementById('messageContainer');
+
+            if (!deviceName || !ipAddress) {
+                messageDiv.innerHTML = '<div class="message error-message">Device name and IP address are required!</div>';
+                return;
+            }
+            
+            // Check device limit before adding
+            const limitCheck = await checkDeviceLimit();
+            if (!limitCheck.canAdd) {
+                messageDiv.innerHTML = `<div class="message error-message">You've reached your device limit (${limitCheck.maxDevices}). Upgrade your plan to add more devices!</div>`;
+                setTimeout(() => {
+                    showSubscriptionModal();
+                }, 500);
+                return;
+            }
+
+            try {
+                // Lookup IP geolocation
+                let latitude = 0, longitude = 0;
+                if (ipAddress && ipAddress !== '0.0.0.0') {
+                    try {
+                        const geoRes = await fetch(`https://ipapi.co/${ipAddress}/json/`);
+                        const geoData = await geoRes.json();
+                        if (geoData.latitude && geoData.longitude) {
+                            latitude = geoData.latitude;
+                            longitude = geoData.longitude;
+                        }
+                    } catch (e) { console.log('IP lookup failed, using defaults'); }
+                }
+
+                const response = await fetch('/api/devices', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: currentUserId,
+                        device_name: deviceName,
+                        mac_address: macAddress || 'N/A',
+                        ip_address: ipAddress,
+                        imei: imei || null,
+                        latitude: latitude,
+                        longitude: longitude
+                    })
+                });
+
+                if (response.ok) {
+                    messageDiv.innerHTML = '<div class="message success-message">✓ Device added successfully!</div>';
+                    document.getElementById('device-name').value = '';
+                    document.getElementById('ip-address').value = '';
+                    document.getElementById('mac-address').value = '';
+                    document.getElementById('imei').value = '';
+                    loadDevices();
+                    setTimeout(() => messageDiv.innerHTML = '', 3000);
+                } else {
+                    const error = await response.json();
+                    messageDiv.innerHTML = `<div class="message error-message">✗ Error: ${error.error}</div>`;
+                }
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="message error-message">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Calculate distance between two points (in km)
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            const R = 6371; // Earth radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return (R * c).toFixed(1);
+        }
+
+        // View device on map with route from Point A to Point B
+        async function viewDeviceLocation(deviceId, latitude, longitude, ipAddress) {
+            // INSTANT scroll to map section
+            const mapSection = document.querySelector('.right-panel');
+            if (mapSection) {
+                mapSection.scrollIntoView({ behavior: 'auto', block: 'start' });
+            }
+            
+            initMap();
+            
+            // Show loading state immediately
+            showRouteInfo('', '', '', deviceId, true);
+            
+            let deviceLat = latitude;
+            let deviceLng = longitude;
+            
+            // If no coordinates, try to get from IP address
+            if ((!deviceLat || deviceLat === 0) && ipAddress && ipAddress !== '0.0.0.0') {
+                try {
+                    const ipRes = await fetch(`https://ipapi.co/${ipAddress}/json/`);
+                    const ipData = await ipRes.json();
+                    if (ipData.latitude && ipData.longitude) {
+                        deviceLat = ipData.latitude;
+                        deviceLng = ipData.longitude;
+                        
+                        // Update device location in database
+                        fetch(`/api/devices/${deviceId}/location`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ latitude: deviceLat, longitude: deviceLng })
+                        });
+                    }
+                } catch (e) {
+                    console.log('IP geolocation failed:', e);
+                }
+            }
+            
+            // Default fallback if still no location
+            if (!deviceLat || deviceLat === 0) {
+                deviceLat = -1.2841;
+                deviceLng = 36.8155;
+            }
+            
+            // Point A: Current IP location (where user is accessing the site from)
+            try {
+                const ipRes = await fetch('https://ipapi.co/json/');
+                const ipData = await ipRes.json();
+                userLocation = { 
+                    lat: ipData.latitude, 
+                    lng: ipData.longitude,
+                    city: ipData.city,
+                    country: ipData.country_name
+                };
+            } catch (e) {
+                userLocation = { lat: -1.2841, lng: 36.8155, city: 'Nairobi', country: 'Kenya' };
+            }
+
+            // INSTANT zoom to show both points
+            const bounds = L.latLngBounds([userLocation.lat, userLocation.lng], [deviceLat, deviceLng]);
+            map.fitBounds(bounds, { padding: [60, 60], animate: false });
+
+            // Update Point A marker (green - Your Location)
+            updateUserMarker();
+
+            // Clear previous marker for this device
+            if (deviceMarkers[deviceId]) {
+                map.removeLayer(deviceMarkers[deviceId]);
+            }
+
+            // Calculate distance
+            const distance = calculateDistance(userLocation.lat, userLocation.lng, deviceLat, deviceLng);
+
+            // Add Point B marker (red pin)
+            deviceMarkers[deviceId] = L.marker([deviceLat, deviceLng], {
+                icon: L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41],
+                    popupAnchor: [1, -34]
+                })
+            }).addTo(map).bindPopup(`<b>📱 Device ${deviceId} (Point B)</b><br>📍 <b>${distance} km away</b>`).openPopup();
+
+            // Remove previous routing if exists
+            if (routingControl) {
+                map.removeControl(routingControl);
+                routingControl = null;
+            }
+            
+            // Remove any existing route polylines
+            map.eachLayer(layer => {
+                if (layer instanceof L.Polyline && !(layer instanceof L.Marker)) {
+                    map.removeLayer(layer);
+                }
+            });
+
+            // Show loading indicator
+            showRouteInfo('Loading route...', '', '', deviceId, true);
+
+            // Fetch route from backend API (global coverage)
+            try {
+                const routeData = await fetchRoute(
+                    userLocation.lat, userLocation.lng,
+                    deviceLat, deviceLng
+                );
+                
+                if (routeData && routeData.success && routeData.coordinates) {
+                    // Convert [lng, lat] to [lat, lng] for Leaflet
+                    const coords = routeData.coordinates.map(c => [c[1], c[0]]);
+                    
+                    // Draw route polyline with Google Maps-like styling
+                    L.polyline(coords, {
+                        color: '#4285F4',
+                        weight: 5,
+                        opacity: 0.9
+                    }).addTo(map);
+                    
+                    // Add route border for better visibility
+                    L.polyline(coords, {
+                        color: '#1a73e8',
+                        weight: 8,
+                        opacity: 0.5
+                    }).addTo(map).bringToBack();
+                    
+                    if (routeData.distance && routeData.duration) {
+                        const distanceKm = (routeData.distance / 1000).toFixed(2);
+                        const durationMin = Math.round(routeData.duration / 60);
+                        showRouteInfo(distanceKm, durationMin, 'via roads', deviceId, false);
+                    } else {
+                        showRouteInfo(distance, Math.round(distance * 2), 'straight line', deviceId, false);
+                    }
+                    return;
+                }
+            } catch (routeError) {
+                console.log('Route API failed, using straight line...', routeError);
+            }
+            
+            // Final fallback: straight line
+            L.polyline([
+                [userLocation.lat, userLocation.lng],
+                [deviceLat, deviceLng]
+            ], {
+                color: '#FF5722',
+                weight: 4,
+                opacity: 0.8,
+                dashArray: '10, 10'
+            }).addTo(map);
+            
+            showRouteInfo(distance, Math.round(distance * 2), 'straight line (no road data)', deviceId, false);
+        }
+        
+        // Fetch route from backend API (global coverage)
+        async function fetchRoute(startLat, startLng, endLat, endLng) {
+            const response = await fetch('/api/route', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    start_lat: startLat,
+                    start_lng: startLng,
+                    end_lat: endLat,
+                    end_lng: endLng
+                })
+            });
+            if (!response.ok) throw new Error('Route request failed');
+            return await response.json();
+        }
+        
+        // Show route info panel
+        function showRouteInfo(distance, duration, routeType, deviceName, isLoading) {
+            let infoDiv = document.getElementById('route-info');
+            if (!infoDiv) {
+                infoDiv = document.createElement('div');
+                infoDiv.id = 'route-info';
+                infoDiv.className = 'route-info';
+                infoDiv.style.cssText = 'background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border: 2px solid #0ea5e9; border-radius: 12px; padding: 20px; margin-top: 20px; box-shadow: 0 4px 20px rgba(0,212,255,0.3);';
+                document.querySelector('.right-panel').appendChild(infoDiv);
+            }
+            
+            if (isLoading) {
+                infoDiv.innerHTML = `
+                    <h3 style="color: #0ea5e9; margin: 0 0 15px 0; font-size: 1.3rem;">🗺️ Route Information</h3>
+                    <p style="color: #fff; font-size: 1.1rem;">⏳ Calculating route...</p>
+                `;
+            } else {
+                infoDiv.innerHTML = `
+                    <h3 style="color: #0ea5e9; margin: 0 0 15px 0; font-size: 1.3rem;">🗺️ Route to ${deviceName}</h3>
+                    <div style="display: flex; gap: 30px; flex-wrap: wrap; margin-bottom: 15px;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 2.2rem; font-weight: bold; color: #22c55e;">📏 ${distance}</div>
+                            <div style="color: #aaa; font-size: 0.9rem;">kilometers</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 2.2rem; font-weight: bold; color: #ffcc00;">⏱️ ${duration}</div>
+                            <div style="color: #aaa; font-size: 0.9rem;">minutes (driving)</div>
+                        </div>
+                    </div>
+                    <div style="border-top: 1px solid #333; padding-top: 12px; margin-top: 10px;">
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                            <span style="background: #22c55e; width: 16px; height: 16px; border-radius: 50%; display: inline-block;"></span>
+                            <span style="color: #fff;">📍 You are here</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="background: #ff4444; width: 16px; height: 16px; border-radius: 50%; display: inline-block;"></span>
+                            <span style="color: #fff;">📱 ${deviceName}</span>
+                        </div>
+                    </div>
+                    <div style="color: #666; font-size: 0.8rem; margin-top: 10px; text-align: right;">${routeType}</div>
+                `;
+            }
+        }
+
+        // Event listeners
+        document.getElementById('add-device').addEventListener('click', addDevice);
+
+        // Initialize on page load
+        window.addEventListener('load', async () => {
+            // First verify user is authenticated via server session
+            const isAuthenticated = await initializeUser();
+            if (!isAuthenticated) return;
+            
+            initMap();
+            await loadCredits();
+            await checkPaymentSuccess();
+            loadDevices();
+            
+            setInterval(loadDevices, 30000); // Refresh every 30 seconds
+        });
+    </script>
+    <script src="/pwa-init.js"></script>
+    <script src="/chatbot-widget.js"></script>
+</body>
+</html>

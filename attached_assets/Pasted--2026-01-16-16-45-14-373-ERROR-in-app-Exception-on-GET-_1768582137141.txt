@@ -1,0 +1,38 @@
+[2026-01-16 16:45:14,373] ERROR in app: Exception on / [GET]
+Traceback (most recent call last):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.11/site-packages/flask/app.py", line 1455, in wsgi_app
+  File "/app/app.py", line 963, in index
+    response = self.full_dispatch_request()
+    return render_template('index.html')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.11/site-packages/flask/app.py", line 869, in full_dispatch_request
+  File "/app/.venv/lib/python3.11/site-packages/flask/templating.py", line 151, in render_template
+    rv = self.handle_user_exception(e)
+    template = app.jinja_env.get_or_select_template(template_name_or_list)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.11/site-packages/flask/app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.11/site-packages/flask/app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+    source, filename, uptodate = self.get_source(environment, name)
+  File "/app/.venv/lib/python3.11/site-packages/jinja2/environment.py", line 1087, in get_or_select_template
+    return self.get_template(template_name_or_list, parent, globals)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.11/site-packages/flask/templating.py", line 65, in get_source
+  File "/app/.venv/lib/python3.11/site-packages/jinja2/environment.py", line 1016, in get_template
+    return self._load_template(name, globals)
+    return self._get_source_fast(environment, template)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.11/site-packages/jinja2/environment.py", line 975, in _load_template
+  File "/app/.venv/lib/python3.11/site-packages/flask/templating.py", line 99, in _get_source_fast
+    template = self.loader.load(self, name, self.make_globals(globals))
+    raise TemplateNotFound(template)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jinja2.exceptions.TemplateNotFound: index.html
+  File "/app/.venv/lib/python3.11/site-packages/jinja2/loaders.py", line 126, in load

@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="User Profile - BobSave">
+    <meta name="theme-color" content="#0ea5e9">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Safeguard">
+    <link rel="manifest" href="/manifest.json">
+    <title>Profile - BobSave</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle, #0F2027, #203A43, #2C5364);
+            font-family: 'Arial', sans-serif;
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .dashboard-header {
+            background: rgba(0, 198, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .dashboard-header h1 {
+            color: #00C6FF;
+            font-size: 1.8rem;
+        }
+
+        .top-nav {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .top-nav a {
+            text-decoration: none;
+            color: #66FCF1;
+            font-weight: bold;
+            transition: color 0.3s;
+        }
+
+        .top-nav a:hover {
+            color: #00C6FF;
+        }
+
+        .main-content {
+            padding: 2rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 1rem;
+            color: #66FCF1;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .back-link:hover {
+            color: #00C6FF;
+        }
+
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .profile-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .profile-container.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .section-title {
+            color: #00C6FF;
+            font-size: 1.3rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00C6FF, #66FCF1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 3rem;
+            box-shadow: 0 0 15px rgba(0, 198, 255, 0.6);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            color: #66FCF1;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 5px #00C6FF;
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .save-button, .logout-button {
+            flex: 1;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .save-button {
+            background: linear-gradient(135deg, #00C6FF, #66FCF1);
+            color: #000;
+        }
+
+        .save-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 198, 255, 0.6);
+        }
+
+        .logout-button {
+            background: rgba(255, 0, 0, 0.2);
+            color: #ff6b6b;
+            border: 1px solid #ff6b6b;
+        }
+
+        .logout-button:hover {
+            background: rgba(255, 0, 0, 0.3);
+        }
+
+        .message {
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .success-message {
+            background: rgba(0, 255, 0, 0.2);
+            border: 1px solid #00FF00;
+            color: #00FF00;
+        }
+
+        .error-message {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #FF0000;
+            color: #FF6B6B;
+        }
+
+        .profile-picture-upload {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .profile-picture-upload input[type="file"] {
+            display: none;
+        }
+
+        .upload-button {
+            background: rgba(0, 198, 255, 0.3);
+            border: 2px dashed #00C6FF;
+            padding: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-button:hover {
+            background: rgba(0, 198, 255, 0.5);
+            border-color: #66FCF1;
+        }
+
+        .upload-button p {
+            color: #66FCF1;
+            margin: 0;
+            font-size: 0.9rem;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 100px;
+            margin-top: 1rem;
+            border-radius: 8px;
+        }
+
+        .plan-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #0ea5e9, #22c55e);
+            color: #000;
+            font-weight: bold;
+            padding: 0.75rem 1.5rem;
+            border-radius: 25px;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .plan-badge.free {
+            background: linear-gradient(135deg, #666, #888);
+            color: #fff;
+        }
+
+        .plan-badge.gold {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+        }
+
+        .plan-badge.diamond {
+            background: linear-gradient(135deg, #b9f2ff, #00bfff);
+        }
+
+        .plan-badge.platinum {
+            background: linear-gradient(135deg, #E5E4E2, #A9A9A9);
+        }
+
+        .plan-details {
+            color: #bbb;
+            margin-bottom: 1rem;
+        }
+
+        .upgrade-btn {
+            background: linear-gradient(135deg, #22c55e, #0ea5e9);
+            color: #000;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .upgrade-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .device-list {
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .device-item {
+            background: rgba(14, 165, 233, 0.1);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .device-info {
+            flex: 1;
+        }
+
+        .device-name {
+            color: #fff;
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+
+        .device-details {
+            color: #bbb;
+            font-size: 0.85rem;
+        }
+
+        .device-status {
+            background: rgba(0, 255, 136, 0.2);
+            color: #22c55e;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.85rem;
+        }
+
+        .empty-state {
+            color: #888;
+            text-align: center;
+            padding: 1.5rem;
+        }
+
+        .referral-section {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(14, 165, 233, 0.1));
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .referral-title {
+            color: #22c55e;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .referral-subtitle {
+            color: #bbb;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .referral-link-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(14, 165, 233, 0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .referral-link {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #00C6FF;
+            font-size: 0.9rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .copy-btn {
+            background: #00C6FF;
+            color: #000;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .copy-btn:hover {
+            background: #66FCF1;
+        }
+
+        .referral-reward {
+            margin-top: 1rem;
+            padding: 0.75rem;
+            background: rgba(0, 255, 136, 0.1);
+            border-radius: 8px;
+            color: #22c55e;
+            font-size: 0.9rem;
+        }
+
+        .device-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .device-list::-webkit-scrollbar-thumb {
+            background: #00C6FF;
+            border-radius: 10px;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+        }
+        
+        .mobile-menu-btn span {
+            display: block;
+            width: 25px;
+            height: 3px;
+            background: #00C6FF;
+            margin: 5px 0;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .dashboard-header {
+                flex-wrap: wrap;
+                position: relative;
+                padding: 1rem;
+            }
+            
+            .dashboard-header h1 {
+                font-size: 1.3rem;
+                flex: 1;
+            }
+
+            .top-nav {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: rgba(15, 32, 39, 0.98);
+                flex-direction: column;
+                padding: 15px;
+                gap: 15px;
+                z-index: 9999;
+                border-bottom: 2px solid #00C6FF;
+                text-align: center;
+            }
+            
+            .top-nav.active {
+                display: flex;
+            }
+            
+            .main-content {
+                padding: 1rem;
+            }
+
+            .profile-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .referral-link-box {
+                flex-direction: column;
+            }
+            
+            .form-group input {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <h1>BobSave</h1>
+        <button class="mobile-menu-btn" onclick="document.getElementById('topNav').classList.toggle('active')">
+            <span></span><span></span><span></span>
+        </button>
+        <div class="top-nav" id="topNav">
+            <a href="/">Home</a>
+            <a href="/user">Dashboard</a>
+            <a href="/devices">Devices</a>
+            <a href="/activity">Activity</a>
+            <a href="/billing">Billing</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <a href="/user" class="back-link">Back to Dashboard</a>
+
+        <div class="profile-grid">
+            <div class="profile-container">
+                <h2 class="section-title">Edit Profile</h2>
+                
+                <div class="profile-header">
+                    <div class="profile-avatar" id="avatarDisplay"></div>
+                </div>
+
+                <div class="profile-picture-upload">
+                    <div class="upload-button" onclick="document.getElementById('picture-input').click()">
+                        <p>Click to upload profile picture</p>
+                    </div>
+                    <input type="file" id="picture-input" accept="image/*" onchange="previewImage(event)" />
+                    <div id="imagePreview"></div>
+                </div>
+
+                <div id="messageContainer"></div>
+
+                <form id="profileForm" onsubmit="updateProfile(event)">
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" placeholder="your.email@example.com" autocomplete="email" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mac-address">MAC Address (Optional)</label>
+                        <input type="text" id="mac-address" placeholder="00:1A:2B:3C:4D:5E" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">New Password</label>
+                        <input type="password" id="password" placeholder="Leave blank to keep current" autocomplete="new-password" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirm-password">Confirm Password</label>
+                        <input type="password" id="confirm-password" placeholder="Confirm new password" autocomplete="new-password" />
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="save-button">Save Changes</button>
+                        <button type="button" class="logout-button" onclick="logout()">Logout</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="profile-container">
+                <h2 class="section-title">Subscription Plan</h2>
+                <div style="text-align: center;">
+                    <div class="plan-badge" id="plan-badge">Loading...</div>
+                    <p class="plan-details" id="plan-details">-</p>
+                    <a href="/billing" class="upgrade-btn">Upgrade Plan</a>
+                </div>
+
+                <h2 class="section-title" style="margin-top: 2rem;">Your Devices</h2>
+                <div class="device-list" id="device-list">
+                    <div class="empty-state">Loading devices...</div>
+                </div>
+                <a href="/devices" style="color: #00C6FF; font-size: 0.9rem; display: block; text-align: center; margin-top: 1rem;">Manage all devices</a>
+            </div>
+
+            <div class="profile-container full-width">
+                <div class="referral-section">
+                    <div class="referral-title">Invite Friends & Earn</div>
+                    <div class="referral-subtitle">Share your referral link and earn 1 free lookup credit when friends sign up!</div>
+                    
+                    <div class="referral-link-box">
+                        <input type="text" class="referral-link" id="referral-link" readonly value="Loading..." />
+                        <button class="copy-btn" onclick="copyReferralLink()">Copy</button>
+                    </div>
+                    
+                    <div class="referral-reward">
+                        You earn: <strong>1 free lookup credit</strong> per referral | Your friend gets: <strong>1 bonus credit</strong>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let currentUserId = null;
+        let selectedImage = null;
+
+        async function getCurrentUserId() {
+            try {
+                const response = await fetch('/api/me');
+                if (!response.ok) {
+                    window.location.href = '/signin';
+                    return null;
+                }
+                const data = await response.json();
+                if (data.authenticated && data.user_id) {
+                    return data.user_id;
+                }
+                window.location.href = '/signin';
+                return null;
+            } catch (error) {
+                window.location.href = '/signin';
+                return null;
+            }
+        }
+
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    selectedImage = e.target.result;
+                    const preview = document.getElementById('imagePreview');
+                    preview.innerHTML = `<img src="${selectedImage}" class="preview-image" alt="Preview" />`;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function loadProfile() {
+            currentUserId = await getCurrentUserId();
+            if (!currentUserId) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/users/${currentUserId}`);
+                const user = await response.json();
+
+                if (user.error) {
+                    throw new Error(user.error);
+                }
+
+                document.getElementById('email').value = user.email || '';
+                document.getElementById('mac-address').value = user.mac_address || '';
+
+                if (user.profile_picture && user.profile_picture.trim()) {
+                    selectedImage = user.profile_picture;
+                    const avatarDisplay = document.getElementById('avatarDisplay');
+                    avatarDisplay.style.backgroundImage = `url('${user.profile_picture}')`;
+                    avatarDisplay.style.backgroundSize = 'cover';
+                    avatarDisplay.style.backgroundPosition = 'center';
+                    avatarDisplay.textContent = '';
+                }
+
+                generateReferralLink(user.id || currentUserId);
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+
+            await Promise.all([
+                loadSubscriptionPlan(),
+                loadDevices()
+            ]);
+        }
+
+        async function loadSubscriptionPlan() {
+            try {
+                const response = await fetch(`/api/user/device-count/${currentUserId}`);
+                const data = await response.json();
+                
+                const planBadge = document.getElementById('plan-badge');
+                const planDetails = document.getElementById('plan-details');
+                
+                const plan = data.subscription_plan || 'free';
+                const maxDevices = data.max_devices || 1;
+                const deviceCount = data.device_count || 0;
+                
+                planBadge.textContent = plan.charAt(0).toUpperCase() + plan.slice(1);
+                planBadge.className = 'plan-badge ' + plan.toLowerCase();
+                planDetails.textContent = `${deviceCount} of ${maxDevices} devices used`;
+            } catch (error) {
+                console.error('Error loading plan:', error);
+            }
+        }
+
+        async function loadDevices() {
+            try {
+                const response = await fetch(`/api/devices/${currentUserId}`);
+                const devices = await response.json();
+                
+                const deviceList = document.getElementById('device-list');
+                
+                if (!Array.isArray(devices) || devices.length === 0) {
+                    deviceList.innerHTML = '<div class="empty-state">No devices added yet</div>';
+                    return;
+                }
+                
+                deviceList.innerHTML = devices.map(device => `
+                    <div class="device-item">
+                        <div class="device-info">
+                            <div class="device-name">${device.device_name}</div>
+                            <div class="device-details">IP: ${device.ip_address || 'Unknown'}</div>
+                        </div>
+                        <span class="device-status">Active</span>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading devices:', error);
+            }
+        }
+
+        function generateReferralLink(userId) {
+            const baseUrl = window.location.origin;
+            const referralLink = `${baseUrl}/signUp?ref=${userId}`;
+            document.getElementById('referral-link').value = referralLink;
+        }
+
+        function copyReferralLink() {
+            const linkInput = document.getElementById('referral-link');
+            linkInput.select();
+            document.execCommand('copy');
+            
+            const copyBtn = document.querySelector('.copy-btn');
+            copyBtn.textContent = 'Copied!';
+            copyBtn.style.background = '#22c55e';
+            
+            setTimeout(() => {
+                copyBtn.textContent = 'Copy';
+                copyBtn.style.background = '#00C6FF';
+            }, 2000);
+        }
+
+        async function updateProfile(event) {
+            event.preventDefault();
+
+            const email = document.getElementById('email').value;
+            const macAddress = document.getElementById('mac-address').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            const messageDiv = document.getElementById('messageContainer');
+
+            if (!email && !macAddress && !password && !selectedImage) {
+                messageDiv.innerHTML = '<div class="message error-message">Please update at least one field</div>';
+                return;
+            }
+
+            if (password && password !== confirmPassword) {
+                messageDiv.innerHTML = '<div class="message error-message">Passwords do not match</div>';
+                return;
+            }
+
+            if (password && password.length < 6) {
+                messageDiv.innerHTML = '<div class="message error-message">Password must be at least 6 characters</div>';
+                return;
+            }
+
+            try {
+                messageDiv.innerHTML = '<div class="message" style="color: #ffdd57;">Updating profile...</div>';
+
+                if (selectedImage) {
+                    await fetch(`/api/users/${currentUserId}/profile-picture`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ profile_picture: selectedImage })
+                    });
+                }
+
+                const updateData = {};
+                if (email) updateData.email = email;
+                if (macAddress) updateData.mac_address = macAddress;
+                if (password) updateData.password = password;
+
+                if (Object.keys(updateData).length > 0) {
+                    const response = await fetch(`/api/users/${currentUserId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updateData)
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(result.error || 'Failed to update profile');
+                    }
+                }
+
+                messageDiv.innerHTML = '<div class="message success-message">Profile updated successfully!</div>';
+                document.getElementById('password').value = '';
+                document.getElementById('confirm-password').value = '';
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="message error-message">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                try {
+                    await fetch('/api/logout', { method: 'POST' });
+                } catch (error) {
+                    console.error('Logout request failed:', error);
+                }
+                localStorage.removeItem('userId');
+                localStorage.removeItem('userEmail');
+                document.cookie = 'user_id=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                window.location.href = '/signin';
+            }
+        }
+
+        window.addEventListener('load', loadProfile);
+    </script>
+    <script src="/pwa-init.js"></script>
+    <script src="/chatbot-widget.js"></script>
+</body>
+</html>

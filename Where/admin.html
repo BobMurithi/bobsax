@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0ea5e9">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Safeguard">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%230f2027' width='180' height='180' rx='40'/><text x='50%' y='50%' font-size='100' fill='%2300d4ff' text-anchor='middle' dominant-baseline='middle' font-weight='bold' font-family='Arial'>🛡</text></svg>">
+    <title>Admin Panel - BobSave</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: radial-gradient(circle, #0F2027, #203A43, #2C5364);
+            font-family: 'Arial', sans-serif;
+            color: #fff;
+        }
+        .admin-container {
+            display: flex;
+            height: 100vh;
+        }
+        .sidebar {
+            width: 250px;
+            background: rgba(0, 198, 255, 0.1);
+            padding: 2rem 0;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.4);
+            overflow-y: auto;
+        }
+        .sidebar h2 {
+            color: #00C6FF;
+            padding: 0 1.5rem;
+            margin-bottom: 2rem;
+            font-size: 1.3rem;
+        }
+        .sidebar-menu {
+            list-style: none;
+        }
+        .sidebar-menu li {
+            margin: 0.5rem 0;
+        }
+        .logout-link {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            padding: 0 1.5rem;
+        }
+        .logout-link a {
+            display: block;
+            padding: 1rem;
+            color: #FF6B6B;
+            text-decoration: none;
+            background: rgba(255, 0, 0, 0.1);
+            border-radius: 5px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .logout-link a:hover {
+            background: rgba(255, 0, 0, 0.2);
+        }
+        .sidebar-menu a {
+            display: block;
+            padding: 1rem 1.5rem;
+            color: #66FCF1;
+            text-decoration: none;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .sidebar-menu a:hover,
+        .sidebar-menu a.active {
+            background: rgba(0, 198, 255, 0.3);
+            color: #00C6FF;
+            border-left: 3px solid #00C6FF;
+        }
+        .edit-field {
+            margin: 1rem 0;
+            display: none;
+        }
+        .edit-field.active {
+            display: block;
+        }
+        .edit-field label {
+            display: block;
+            color: #66FCF1;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+        .edit-field textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 0.75rem;
+            border-radius: 5px;
+            border: 1px solid #00C6FF;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-family: Arial, sans-serif;
+            box-sizing: border-box;
+        }
+        .edit-field textarea:focus {
+            outline: none;
+            background: rgba(0, 198, 255, 0.2);
+        }
+        .save-btn {
+            background: #00FF88;
+            color: #000;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 1rem;
+        }
+        .save-btn:hover {
+            background: #00C6FF;
+        }
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .admin-header h1 {
+            color: #00C6FF;
+            font-size: 2rem;
+        }
+        .logout-btn {
+            background: #FF4500;
+            color: #fff;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .logout-btn:hover {
+            background: #FF6347;
+        }
+        .content-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        .content-section h2 {
+            color: #66FCF1;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: rgba(0, 198, 255, 0.1);
+            border-left: 4px solid #00C6FF;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 2.5rem;
+            color: #00C6FF;
+            font-weight: bold;
+        }
+        .stat-label {
+            color: #bbb;
+            margin-top: 0.5rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        table th {
+            background: rgba(0, 198, 255, 0.2);
+            color: #00C6FF;
+            padding: 1rem;
+            text-align: left;
+            font-weight: bold;
+        }
+        table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        table tr:hover {
+            background: rgba(0, 198, 255, 0.1);
+        }
+        .action-btn {
+            padding: 0.5rem 1rem;
+            margin-right: 0.5rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .btn-edit {
+            background: #66FCF1;
+            color: #000;
+        }
+        .btn-edit:hover {
+            background: #00C6FF;
+        }
+        .btn-delete {
+            background: #FF4500;
+            color: #fff;
+        }
+        .btn-delete:hover {
+            background: #FF6347;
+        }
+        .form-group {
+            margin: 1rem 0;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #66FCF1;
+            font-weight: bold;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 5px;
+            border: none;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+        .form-group input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px solid #00C6FF;
+        }
+        .btn {
+            background: #00C6FF;
+            color: #000;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 1rem;
+        }
+        .btn:hover {
+            background: #66FCF1;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+        }
+        .modal-content {
+            background: #203A43;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+        .close {
+            color: #00C6FF;
+            float: right;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: #66FCF1;
+        }
+        .success {
+            background: rgba(0, 200, 0, 0.2);
+            border-left: 3px solid #00FF00;
+            color: #00FF00;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+        }
+        .error {
+            background: rgba(255, 0, 0, 0.2);
+            border-left: 3px solid #FF0000;
+            color: #FF6B6B;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+        }
+        .hidden {
+            display: none;
+        }
+        
+        .sidebar-close {
+            display: none;
+        }
+        
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+        }
+        
+        .mobile-menu-btn span {
+            display: block;
+            width: 25px;
+            height: 3px;
+            background: #00C6FF;
+            margin: 5px 0;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .admin-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                width: 100%;
+                z-index: 1000;
+                padding-top: 60px;
+            }
+            
+            .sidebar.active {
+                display: block;
+            }
+            
+            .sidebar-close {
+                display: block;
+                position: absolute;
+                top: 15px;
+                right: 15px;
+                background: none;
+                border: none;
+                color: #00C6FF;
+                font-size: 2rem;
+                cursor: pointer;
+            }
+            
+            .main-content {
+                padding: 1rem;
+                padding-top: 60px;
+            }
+            
+            .admin-header {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+            
+            .admin-header h1 {
+                font-size: 1.3rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .user-table {
+                font-size: 0.85rem;
+            }
+            
+            .user-table th, .user-table td {
+                padding: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('active')">
+        <span></span><span></span><span></span>
+    </button>
+    <div class="admin-container">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <button class="sidebar-close" onclick="document.getElementById('sidebar').classList.remove('active')">&times;</button>
+            <h2>🔐 Admin</h2>
+            <ul class="sidebar-menu">
+                <li><a class="menu-link active" onclick="showSection('dashboard')">📊 Dashboard</a></li>
+                <li><a class="menu-link" onclick="showSection('servicerequests')">📲 Service Requests</a></li>
+                <li><a class="menu-link" onclick="showSection('editcontent')">✏️ Edit Content</a></li>
+                <li><a class="menu-link" onclick="showSection('editblog')">📝 Edit Blog</a></li>
+                <li><a class="menu-link" onclick="showSection('users')">👥 Users</a></li>
+                <li><a class="menu-link" onclick="showSection('devices')">📱 Devices</a></li>
+                <li><a class="menu-link" onclick="showSection('locations')">📍 Location History</a></li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="admin-header">
+                <h1>Admin Panel</h1>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="content-section">
+                <h2>📊 Dashboard</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalUsers">0</div>
+                        <div class="stat-label">Total Users</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalDevices">0</div>
+                        <div class="stat-label">Total Devices</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalLocations">0</div>
+                        <div class="stat-label">Location Records</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Service Requests Section -->
+            <div id="servicerequests" class="content-section hidden">
+                <h2>📲 Service Requests</h2>
+                <div id="srMessage"></div>
+                <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
+                    <select id="srStatusFilter" onchange="loadServiceRequests()" style="padding:8px 14px;border-radius:6px;border:1px solid rgba(0,198,255,0.3);background:rgba(0,0,0,0.4);color:#fff;font-size:14px;">
+                        <option value="pending">Pending</option>
+                        <option value="fulfilled">Fulfilled</option>
+                        <option value="all">All</option>
+                    </select>
+                    <button onclick="loadServiceRequests()" style="padding:8px 16px;border-radius:6px;background:#00C6FF;color:#000;border:none;cursor:pointer;font-weight:bold;">🔄 Refresh</button>
+                </div>
+                <table id="srTable" style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:rgba(0,198,255,0.1);">
+                            <th style="padding:10px;text-align:left;color:#00C6FF;border-bottom:1px solid rgba(0,198,255,0.2);">ID</th>
+                            <th style="padding:10px;text-align:left;color:#00C6FF;border-bottom:1px solid rgba(0,198,255,0.2);">User ID</th>
+                            <th style="padding:10px;text-align:left;color:#00C6FF;border-bottom:1px solid rgba(0,198,255,0.2);">Email</th>
+                            <th style="padding:10px;text-align:left;color:#00C6FF;border-bottom:1px solid rgba(0,198,255,0.2);">Type</th>
+                            <th style="padding:10px;text-align:left;color:#00C6FF;border-bottom:1px solid rgba(0,198,255,0.2);">Plan Requested</th>
+                            <th style="padding:10px;text-align:left;color:#00C6FF;border-bottom:1px solid rgba(0,198,255,0.2);">Status</th>
+                            <th style="padding:10px;text-align:left;color:#00C6FF;border-bottom:1px solid rgba(0,198,255,0.2);">Date</th>
+                            <th style="padding:10px;text-align:left;color:#00C6FF;border-bottom:1px solid rgba(0,198,255,0.2);">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="srTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Edit Content Section -->
+            <div id="editcontent" class="content-section hidden">
+                <h2>✏️ Edit Landing Page Content</h2>
+                <div id="contentMessage"></div>
+                
+                <div style="margin-top: 2rem;">
+                    <h3 style="color: #22c55e;">🏠 Hero Section</h3>
+                    <div class="form-group">
+                        <label>Main Heading</label>
+                        <textarea id="hero_heading" placeholder="Enter hero heading" style="min-height: 60px;"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Hero Description</label>
+                        <textarea id="hero_description" placeholder="Enter hero description" style="min-height: 80px;"></textarea>
+                    </div>
+                    <button class="save-btn" onclick="saveContent('hero', 'heading')">💾 Save Heading</button>
+                    <button class="save-btn" onclick="saveContent('hero', 'description')">💾 Save Description</button>
+                </div>
+
+                <div style="margin-top: 2rem; border-top: 1px solid rgba(0, 198, 255, 0.3); padding-top: 2rem;">
+                    <h3 style="color: #22c55e;">ℹ️ About Section</h3>
+                    <div class="form-group">
+                        <label>About Text</label>
+                        <textarea id="about_text" placeholder="Enter about section text" style="min-height: 100px;"></textarea>
+                    </div>
+                    <button class="save-btn" onclick="saveContent('about', 'text')">💾 Save About</button>
+                </div>
+
+                <div style="margin-top: 2rem; border-top: 1px solid rgba(0, 198, 255, 0.3); padding-top: 2rem;">
+                    <h3 style="color: #22c55e;">🔒 Security Section</h3>
+                    <div class="form-group">
+                        <label>Security Tips Intro</label>
+                        <textarea id="security_intro" placeholder="Enter security intro text" style="min-height: 80px;"></textarea>
+                    </div>
+                    <button class="save-btn" onclick="saveContent('security', 'intro')">💾 Save Security Intro</button>
+                </div>
+
+                <div style="margin-top: 2rem; border-top: 1px solid rgba(0, 198, 255, 0.3); padding-top: 2rem;">
+                    <h3 style="color: #22c55e;">💰 Pricing Section</h3>
+                    <div class="form-group">
+                        <label>Pricing Intro</label>
+                        <textarea id="pricing_intro" placeholder="Enter pricing intro text" style="min-height: 80px;"></textarea>
+                    </div>
+                    <button class="save-btn" onclick="saveContent('pricing', 'intro')">💾 Save Pricing Intro</button>
+                </div>
+            </div>
+
+            <!-- Edit Blog Section -->
+            <div id="editblog" class="content-section hidden">
+                <h2>📝 Edit Blog Posts</h2>
+                <div id="blogMessage"></div>
+                
+                <div style="margin-top: 2rem;">
+                    <h3 style="color: #22c55e;">Blog Post 1: Getting Started</h3>
+                    <div class="form-group">
+                        <label>Title</label>
+                        <input type="text" id="blog1_title" placeholder="Blog post title" value="Getting Started with Device Tracking">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="blog1_desc" placeholder="Blog post description" style="min-height: 100px;">Learn how to add your first device to BobSave and start tracking in minutes with our step-by-step guide.</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="text" id="blog1_date" placeholder="Date" value="November 30, 2025">
+                    </div>
+                    <button class="save-btn" onclick="saveBlog(1)">💾 Save Blog Post 1</button>
+                </div>
+
+                <div style="margin-top: 2rem; border-top: 1px solid rgba(0, 198, 255, 0.3); padding-top: 2rem;">
+                    <h3 style="color: #22c55e;">Blog Post 2: Security Best Practices</h3>
+                    <div class="form-group">
+                        <label>Title</label>
+                        <input type="text" id="blog2_title" placeholder="Blog post title" value="5 Security Best Practices">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="blog2_desc" placeholder="Blog post description" style="min-height: 100px;">Discover essential security tips to keep your tracked devices and location data safe from unauthorized access.</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="text" id="blog2_date" placeholder="Date" value="November 28, 2025">
+                    </div>
+                    <button class="save-btn" onclick="saveBlog(2)">💾 Save Blog Post 2</button>
+                </div>
+
+                <div style="margin-top: 2rem; border-top: 1px solid rgba(0, 198, 255, 0.3); padding-top: 2rem;">
+                    <h3 style="color: #22c55e;">Blog Post 3: Map Features</h3>
+                    <div class="form-group">
+                        <label>Title</label>
+                        <input type="text" id="blog3_title" placeholder="Blog post title" value="Maximizing Map Features">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="blog3_desc" placeholder="Blog post description" style="min-height: 100px;">Explore all the advanced map features including multiple view types, zoom levels, and route planning options.</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="text" id="blog3_date" placeholder="Date" value="November 25, 2025">
+                    </div>
+                    <button class="save-btn" onclick="saveBlog(3)">💾 Save Blog Post 3</button>
+                </div>
+            </div>
+
+            <!-- Users Section -->
+            <div id="users" class="content-section hidden">
+                <h2>👥 User Management</h2>
+                <div id="usersMessage"></div>
+                <table id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Email</th>
+                            <th>MAC Address</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- Devices Section -->
+            <div id="devices" class="content-section hidden">
+                <h2>🖥️ Device Management</h2>
+                <div id="devicesMessage"></div>
+                <table id="devicesTable">
+                    <thead>
+                        <tr>
+                            <th>Device ID</th>
+                            <th>User ID</th>
+                            <th>Device Name</th>
+                            <th>MAC Address</th>
+                            <th>IP Address</th>
+                            <th>Last Seen</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- Locations Section -->
+            <div id="locations" class="content-section hidden">
+                <h2>📍 Location History</h2>
+                <div id="locationsMessage"></div>
+                <table id="locationsTable">
+                    <thead>
+                        <tr>
+                            <th>Device ID</th>
+                            <th>IP Address</th>
+                            <th>City</th>
+                            <th>Country</th>
+                            <th>Latitude</th>
+                            <th>Longitude</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Modal -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 style="color: #00C6FF;">Confirm Delete</h2>
+            <p id="deleteMessage"></p>
+            <button class="btn btn-delete" onclick="confirmDelete()">Delete</button>
+            <button class="btn" style="background: #66FCF1; margin-left: 0.5rem;" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        let deleteTarget = null;
+
+        // Show section
+        function showSection(section) {
+            document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(section).classList.remove('hidden');
+            document.querySelectorAll('.menu-link').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (section === 'users') loadUsers();
+            else if (section === 'devices') loadAllDevices();
+            else if (section === 'locations') loadAllLocations();
+            else if (section === 'dashboard') loadDashboard();
+            else if (section === 'editcontent') loadContentFields();
+            else if (section === 'editblog') loadBlogFields();
+            else if (section === 'servicerequests') loadServiceRequests();
+        }
+
+        // Load content fields
+        async function loadContentFields() {
+            try {
+                const hero_heading = await fetch('/api/content/index/hero/heading').then(r => r.json());
+                const hero_desc = await fetch('/api/content/index/hero/description').then(r => r.json());
+                const about_text = await fetch('/api/content/index/about/text').then(r => r.json());
+                const security_intro = await fetch('/api/content/index/security/intro').then(r => r.json());
+                const pricing_intro = await fetch('/api/content/index/pricing/intro').then(r => r.json());
+                
+                document.getElementById('hero_heading').value = hero_heading.content || '';
+                document.getElementById('hero_description').value = hero_desc.content || '';
+                document.getElementById('about_text').value = about_text.content || '';
+                document.getElementById('security_intro').value = security_intro.content || '';
+                document.getElementById('pricing_intro').value = pricing_intro.content || '';
+            } catch (error) {
+                console.log('Fields loaded (new or empty)');
+            }
+        }
+
+        // Load blog fields
+        function loadBlogFields() {
+            // Blog fields load with default values, no need to fetch
+            console.log('Blog editor ready');
+        }
+
+        // Save content
+        async function saveContent(section, field) {
+            const fieldId = section + '_' + field;
+            const content = document.getElementById(fieldId).value;
+            
+            try {
+                const response = await fetch(`/api/content/index/${section}/${field}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content })
+                });
+                
+                if (response.ok) {
+                    document.getElementById('contentMessage').innerHTML = '<div class="success">✅ Content saved successfully!</div>';
+                    setTimeout(() => {
+                        document.getElementById('contentMessage').innerHTML = '';
+                    }, 3000);
+                } else {
+                    document.getElementById('contentMessage').innerHTML = '<div class="error">❌ Failed to save content</div>';
+                }
+            } catch (error) {
+                document.getElementById('contentMessage').innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Save blog post
+        async function saveBlog(postNum) {
+            const title = document.getElementById(`blog${postNum}_title`).value;
+            const desc = document.getElementById(`blog${postNum}_desc`).value;
+            const date = document.getElementById(`blog${postNum}_date`).value;
+            
+            try {
+                const [titleRes, descRes, dateRes] = await Promise.all([
+                    fetch(`/api/content/index/blog/post${postNum}_title`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ content: title })
+                    }),
+                    fetch(`/api/content/index/blog/post${postNum}_desc`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ content: desc })
+                    }),
+                    fetch(`/api/content/index/blog/post${postNum}_date`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ content: date })
+                    })
+                ]);
+                
+                if (titleRes.ok && descRes.ok && dateRes.ok) {
+                    document.getElementById('blogMessage').innerHTML = '<div class="success">✅ Blog post saved successfully!</div>';
+                    setTimeout(() => {
+                        document.getElementById('blogMessage').innerHTML = '';
+                    }, 3000);
+                } else {
+                    document.getElementById('blogMessage').innerHTML = '<div class="error">❌ Failed to save blog post</div>';
+                }
+            } catch (error) {
+                document.getElementById('blogMessage').innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Load dashboard stats
+        async function loadDashboard() {
+            try {
+                const [usersRes, devicesRes, locationsRes] = await Promise.all([
+                    fetch('/api/users'),
+                    fetch('/api/all-devices'),
+                    fetch('/api/all-locations')
+                ]);
+
+                const users = await usersRes.json();
+                const devices = await devicesRes.json();
+                const locations = await locationsRes.json();
+
+                document.getElementById('totalUsers').textContent = Array.isArray(users) ? users.length : 0;
+                document.getElementById('totalDevices').textContent = Array.isArray(devices) ? devices.length : 0;
+                document.getElementById('totalLocations').textContent = Array.isArray(locations) ? locations.length : 0;
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        // Load all users
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/users');
+                const users = await response.json();
+                const tbody = document.querySelector('#usersTable tbody');
+                tbody.innerHTML = '';
+
+                if (Array.isArray(users)) {
+                    users.forEach(user => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${user.id}</td>
+                            <td>${user.email}</td>
+                            <td>${user.mac_address || 'N/A'}</td>
+                            <td>${new Date(user.created_at).toLocaleDateString()}</td>
+                            <td>
+                                <button class="action-btn btn-delete" onclick="deleteUser(${user.id})">Delete</button>
+                            </td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                document.getElementById('usersMessage').innerHTML = `<div class="error">Error loading users</div>`;
+            }
+        }
+
+        // Load all devices
+        async function loadAllDevices() {
+            try {
+                const response = await fetch('/api/all-devices');
+                const devices = await response.json();
+                const tbody = document.querySelector('#devicesTable tbody');
+                tbody.innerHTML = '';
+
+                if (Array.isArray(devices)) {
+                    devices.forEach(device => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${device.id}</td>
+                            <td>${device.user_id}</td>
+                            <td>${device.device_name}</td>
+                            <td>${device.mac_address}</td>
+                            <td>${device.ip_address || 'N/A'}</td>
+                            <td>${new Date(device.last_seen).toLocaleString()}</td>
+                            <td>
+                                <button class="action-btn btn-delete" onclick="deleteDevice(${device.id})">Delete</button>
+                            </td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                document.getElementById('devicesMessage').innerHTML = `<div class="error">Error loading devices</div>`;
+            }
+        }
+
+        // Load all locations
+        async function loadAllLocations() {
+            try {
+                const response = await fetch('/api/all-locations');
+                const locations = await response.json();
+                const tbody = document.querySelector('#locationsTable tbody');
+                tbody.innerHTML = '';
+
+                if (Array.isArray(locations)) {
+                    locations.forEach(loc => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${loc.device_id}</td>
+                            <td>${loc.ip_address}</td>
+                            <td>${loc.city || 'N/A'}</td>
+                            <td>${loc.country || 'N/A'}</td>
+                            <td>${loc.latitude || 'N/A'}</td>
+                            <td>${loc.longitude || 'N/A'}</td>
+                            <td>${new Date(loc.timestamp).toLocaleString()}</td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                document.getElementById('locationsMessage').innerHTML = `<div class="error">Error loading locations</div>`;
+            }
+        }
+
+        // Delete user
+        function deleteUser(userId) {
+            deleteTarget = { type: 'user', id: userId };
+            document.getElementById('deleteMessage').textContent = `Are you sure you want to delete user ${userId}?`;
+            document.getElementById('deleteModal').style.display = 'block';
+        }
+
+        // Delete device
+        function deleteDevice(deviceId) {
+            deleteTarget = { type: 'device', id: deviceId };
+            document.getElementById('deleteMessage').textContent = `Are you sure you want to delete device ${deviceId}?`;
+            document.getElementById('deleteModal').style.display = 'block';
+        }
+
+        // Confirm delete
+        async function confirmDelete() {
+            if (!deleteTarget) return;
+
+            try {
+                const endpoint = deleteTarget.type === 'user' 
+                    ? `/api/users/${deleteTarget.id}` 
+                    : `/api/devices/${deleteTarget.id}`;
+
+                const response = await fetch(endpoint, { method: 'DELETE' });
+                
+                if (response.ok) {
+                    alert(`${deleteTarget.type} deleted successfully!`);
+                    closeModal();
+                    if (deleteTarget.type === 'user') loadUsers();
+                    else loadAllDevices();
+                }
+            } catch (error) {
+                alert('Error deleting item');
+            }
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('deleteModal').style.display = 'none';
+            deleteTarget = null;
+        }
+
+        // Load service requests
+        async function loadServiceRequests() {
+            const status = document.getElementById('srStatusFilter')?.value || 'pending';
+            const msgDiv = document.getElementById('srMessage');
+            const tbody = document.getElementById('srTableBody');
+
+            try {
+                const response = await fetch(`/api/admin/service-requests?status=${status}`);
+                if (!response.ok) throw new Error('Failed to load requests');
+                const requests = await response.json();
+
+                tbody.innerHTML = '';
+                if (!requests.length) {
+                    tbody.innerHTML = `<tr><td colspan="8" style="padding:20px;text-align:center;color:#888;">No ${status} requests found</td></tr>`;
+                    return;
+                }
+
+                requests.forEach(req => {
+                    const row = tbody.insertRow();
+                    const isPending = req.status === 'pending';
+                    const isSubscription = req.service_type === 'subscription';
+                    row.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+                    row.innerHTML = `
+                        <td style="padding:10px;color:#fff;">${req.id}</td>
+                        <td style="padding:10px;color:#fff;">${req.user_id}</td>
+                        <td style="padding:10px;color:#b0bec5;font-size:13px;">${req.user_email}</td>
+                        <td style="padding:10px;color:#00C6FF;">${isSubscription ? '📋 Plan' : '🔑 Credits'}</td>
+                        <td style="padding:10px;color:#ffdd57;font-weight:bold;">${req.plan_name}</td>
+                        <td style="padding:10px;">
+                            <span style="padding:3px 10px;border-radius:10px;font-size:12px;font-weight:bold;
+                                background:${isPending ? 'rgba(255,165,0,0.2)' : 'rgba(0,255,136,0.2)'};
+                                color:${isPending ? '#ffaa00' : '#22c55e'};">
+                                ${req.status}
+                            </span>
+                        </td>
+                        <td style="padding:10px;color:#888;font-size:12px;">${new Date(req.created_at).toLocaleString()}</td>
+                        <td style="padding:10px;">
+                            ${isPending ? (isSubscription ? `
+                                <select id="plan_sel_${req.id}" style="padding:5px;border-radius:4px;background:rgba(0,0,0,0.5);color:#fff;border:1px solid rgba(0,198,255,0.3);margin-right:5px;">
+                                    <option value="gold">🥇 Gold (10 dev)</option>
+                                    <option value="diamond">💎 Diamond (25 dev)</option>
+                                    <option value="platinum">👑 Platinum (50 dev)</option>
+                                    <option value="enterprise">🚀 Enterprise (100 dev)</option>
+                                </select>
+                                <button onclick="activatePlan(${req.id}, ${req.user_id})"
+                                    style="padding:6px 12px;background:linear-gradient(135deg,#22c55e,#00C6FF);color:#000;border:none;border-radius:5px;cursor:pointer;font-weight:bold;font-size:12px;">
+                                    ✅ Activate
+                                </button>` : `
+                                <input type="number" id="cr_${req.id}" placeholder="Credits" min="1" value="${req.plan_id === 'starter' ? 5 : req.plan_id === 'standard' ? 10 : 20}"
+                                    style="width:70px;padding:5px;border-radius:4px;background:rgba(0,0,0,0.5);color:#fff;border:1px solid rgba(0,198,255,0.3);margin-right:5px;">
+                                <button onclick="addCredits(${req.id}, ${req.user_id})"
+                                    style="padding:6px 12px;background:linear-gradient(135deg,#22c55e,#00C6FF);color:#000;border:none;border-radius:5px;cursor:pointer;font-weight:bold;font-size:12px;">
+                                    ✅ Add Credits
+                                </button>`) : '<span style="color:#22c55e;font-size:13px;">✓ Done</span>'}
+                        </td>`;
+                });
+            } catch (error) {
+                msgDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function activatePlan(requestId, userId) {
+            const planId = document.getElementById(`plan_sel_${requestId}`).value;
+            const msgDiv = document.getElementById('srMessage');
+            try {
+                const response = await fetch('/api/admin/assign-plan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, plan_id: planId, request_id: requestId })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    msgDiv.innerHTML = `<div class="success">✅ ${data.message}</div>`;
+                    setTimeout(() => { msgDiv.innerHTML = ''; loadServiceRequests(); }, 2500);
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                msgDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function addCredits(requestId, userId) {
+            const credits = parseInt(document.getElementById(`cr_${requestId}`).value);
+            const msgDiv = document.getElementById('srMessage');
+            try {
+                const response = await fetch('/api/admin/add-credits', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, credits: credits, request_id: requestId })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    msgDiv.innerHTML = `<div class="success">✅ ${data.message}</div>`;
+                    setTimeout(() => { msgDiv.innerHTML = ''; loadServiceRequests(); }, 2500);
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                msgDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Logout
+        async function logout() {
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+            } catch (error) {
+                console.error('Logout request failed:', error);
+            }
+            window.location.href = '/';
+        }
+
+        // Load dashboard on page load
+        window.addEventListener('load', loadDashboard);
+    </script>
+    <script src="/pwa-init.js"></script>
+</body>
+</html>

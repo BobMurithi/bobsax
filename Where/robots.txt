@@ -1,0 +1,41 @@
+# BobSave - Device Tracking Platform
+# https://bobsave.co.ke
+
+User-agent: *
+Allow: /
+Allow: /billing
+Allow: /signin
+Allow: /signup
+
+# Disallow authenticated/private pages
+Disallow: /user
+Disallow: /devices
+Disallow: /activity
+Disallow: /profile
+Disallow: /admin
+Disallow: /api/
+
+# Allow search engine crawlers
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+User-agent: Slurp
+Allow: /
+
+User-agent: Baiduspider
+Allow: /
+
+User-agent: YandexBot
+Allow: /
+
+# Sitemap location
+Sitemap: https://bobsave.co.ke/sitemap.xml
+
+# Crawl delay (be respectful)
+Crawl-delay: 1
