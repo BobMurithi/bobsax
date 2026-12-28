@@ -225,7 +225,11 @@ def _business_endpoint(fn):
 @business_bp.get("/for-business")
 def business_home():
     if not session.get("user_id"):
-        return redirect("/signin")
+        destination = "/for-business"
+        token = request.args.get("invite", "")
+        if token and len(token) <= 200:
+            destination += "?invite=" + quote(token)
+        return redirect("/signin?next=" + quote(destination, safe=""))
     return render_template("business.html")
 
 
