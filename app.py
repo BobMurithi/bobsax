@@ -217,7 +217,7 @@ def add_pwa_bootstrap(response):
             if '/pwa-init.js' not in html:
                 additions.append('<script src="/pwa-init.js" defer></script>')
             if additions and '</head>' in html:
-                html = html.replace('</head>', '\\n    ' + '\\n    '.join(additions) + '\\n</head>', 1)
+                html = html.replace('</head>', '\n    ' + '\n    '.join(additions) + '\n</head>', 1)
                 response.set_data(html)
         except Exception as pwa_error:
             app.logger.warning("PWA bootstrap injection skipped: %s", pwa_error)
