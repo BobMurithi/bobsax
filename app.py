@@ -18,6 +18,10 @@ import re
 
 app = Flask(__name__, template_folder='Where', static_folder='Where')
 
+# Additive business workspace routes; existing individual routes are unchanged.
+from business import business_bp
+app.register_blueprint(business_bp)
+
 # Secure secret key - MUST be set in environment
 secret_key = os.getenv('SECRET_KEY')
 if not secret_key:
