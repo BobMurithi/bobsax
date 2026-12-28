@@ -192,6 +192,30 @@ def pwa_init():
     return send_file('Where/pwa-init.js', mimetype='application/javascript')
 
 
+@app.route('/terminal')
+def terminal_page():
+    """Authenticated BobSave entry point to the separately protected terminal host."""
+    login_response = page_login_required()
+    if login_response:
+        return login_response
+
+    terminal_url = os.getenv('BOBSAVE_TERMINAL_URL', '').strip()
+    if terminal_url:
+        from urllib.parse import urlparse
+        try:
+            parsed = urlparse(terminal_url)
+            # Remote terminal links must use HTTPS and a hostname only. The actual
+            # terminal still enforces Cloudflare Access and ttyd credentials.
+            if (parsed.scheme != 'https' or not parsed.hostname or
+                    parsed.username or parsed.password or parsed.port not in (None, 443) or
+                    parsed.query or parsed.fragment):
+                terminal_url = ''
+        except ValueError:
+            terminal_url = ''
+
+    return render_template('terminal.html', terminal_url=terminal_url)
+
+
 @app.route('/pwa-icon.svg')
 def pwa_icon():
     return send_file('Where/pwa-icon.svg', mimetype='image/svg+xml')
