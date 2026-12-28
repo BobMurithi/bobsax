@@ -25,6 +25,7 @@ jobs:
           set -eu
           docker run -d --name bobsave-terminal-ci \
             -p 127.0.0.1:8768:7681 \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m \
             -e TTYD_USERNAME=ci-user \
             -e TTYD_PASSWORD=ci-password-with-more-than-24-characters \
             bobsave/persistent-terminal:ci
@@ -40,7 +41,13 @@ jobs:
           done
           test "$ready" -eq 1
           docker exec bobsave-terminal-ci tmux has-session -t bobsave
-          echo "Authenticated web terminal responds and its tmux session is available after client disconnect."
+          docker exec bobsave-terminal-ci tmux send-keys -t bobsave "echo BOBSAVE_SESSION_CHECK" Enter
+          sleep 1
+          docker exec bobsave-terminal-ci tmux capture-pane -p -t bobsave | grep -q BOBSAVE_SESSION_CHECK
+          # The HTTP request above has disconnected; the named shell and its
+          # output remain available for the next browser connection.
+          docker exec bobsave-terminal-ci tmux has-session -t bobsave
+          echo "Authenticated terminal responds and tmux preserves the running session after client disconnect."
       - name: Compile Flask route module
         run: python -m py_compile app.py
       - name: Verify security boundaries
