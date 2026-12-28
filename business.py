@@ -41,6 +41,7 @@ def ensure_business_schema():
     try:
         with conn:
             with conn.cursor() as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(731905241)")
                 cur.execute("""
                     CREATE TABLE IF NOT EXISTS business_accounts (
                         id BIGSERIAL PRIMARY KEY,
