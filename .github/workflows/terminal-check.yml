@@ -64,7 +64,8 @@ jobs:
           assert "terminal_home:/home/terminal" in compose
           assert "./workspace:/workspace" in compose
           assert "USER 10001:10001" in dockerfile
-          assert "tmux new-session -A -s bobsave" in entrypoint
+          assert "tmux new-session -d -s bobsave" in entrypoint
+          assert "tmux attach-session -t bobsave" in entrypoint
           app = Path("app.py").read_text()
           page = Path("Where/terminal.html").read_text()
           manifest = Path("manifest.json").read_text()
