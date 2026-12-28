@@ -1,0 +1,20 @@
+name: Business foundation checks
+
+on:
+  pull_request:
+    branches: [main-clean]
+  push:
+    branches: [feature/business-foundation]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python modules
+        run: python -m py_compile app.py business.py run_flask.py
+      - name: Check whitespace errors
+        run: git diff --check
