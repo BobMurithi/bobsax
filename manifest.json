@@ -6,7 +6,10 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#0f2027",
   "theme_color": "#0ea5e9",
@@ -18,7 +21,10 @@
       "purpose": "any"
     }
   ],
-  "categories": ["productivity", "utilities"],
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
   "shortcuts": [
     {
       "name": "My Devices",
@@ -29,6 +35,11 @@
       "name": "For Business",
       "short_name": "Business",
       "url": "/for-business"
+    },
+    {
+      "name": "Persistent Terminal",
+      "short_name": "Terminal",
+      "url": "/terminal"
     }
   ]
 }
