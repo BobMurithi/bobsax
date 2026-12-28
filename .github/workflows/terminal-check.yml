@@ -35,6 +35,13 @@ jobs:
           assert "./workspace:/workspace" in compose
           assert "USER 10001:10001" in dockerfile
           assert "tmux new-session -A -s bobsave" in entrypoint
+          app = Path("app.py").read_text()
+          page = Path("Where/terminal.html").read_text()
+          manifest = Path("manifest.json").read_text()
+          assert "@app.route('/terminal')" in app
+          assert "BOBSAVE_TERMINAL_URL" in app
+          assert "terminal_url" in page
+          assert '"url": "/terminal"' in manifest
           assert "docker.sock" not in compose
           print("Loopback binding, unprivileged container, persistent tmux and workspace verified.")
           PY
