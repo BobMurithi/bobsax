@@ -201,11 +201,13 @@ def _business_endpoint(fn):
     def wrapped(*args, **kwargs):
         global _schema_ready
         try:
+            if not session.get("user_id"):
+                return _json_error("Authentication required.", 401)
             if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
                 origin = request.headers.get("Origin")
                 expected = urlsplit(request.host_url)
                 supplied = urlsplit(origin or "")
-                if not origin or supplied.scheme != expected.scheme or supplied.netloc != expected.netloc:
+                if not origin or supplied.netloc.lower() != expected.netloc.lower():
                     return _json_error("Cross-origin request rejected.", 403)
             if not _schema_ready:
                 with _schema_lock:
@@ -356,7 +358,12 @@ def create_invitation(business_id):
                 invitation = cur.fetchone()
                 _audit(cur, business_id, user["id"], "invitation.created", "invitation", invitation["id"],
                        {"email": email, "role": role})
-                invitation_url = request.url_root.rstrip("/") + "/for-business?invite=" + quote(raw_token)
+                public_base = os.getenv("BOBSAVE_PUBLIC_URL", "").strip().rstrip("/")
+                if not public_base:
+                    host = request.host
+                    scheme = "http" if host.startswith(("localhost", "127.0.0.1")) else "https"
+                    public_base = scheme + "://" + host
+                invitation_url = public_base + "/for-business?invite=" + quote(raw_token)
                 return jsonify({
                     "invitation": invitation,
                     "invitation_url": invitation_url,
