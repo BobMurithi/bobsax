@@ -7,9 +7,10 @@ import hashlib
 import os
 import re
 import secrets
+import threading
 from datetime import datetime, timedelta, timezone
 from functools import wraps
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -17,6 +18,8 @@ from flask import Blueprint, abort, current_app, jsonify, redirect, render_templ
 
 business_bp = Blueprint("business", __name__)
 ROLES = {"administrator", "fleet_manager", "employee", "viewer"}
+_schema_ready = False
+_schema_lock = threading.Lock()
 MANAGEMENT_ROLES = {"owner", "administrator"}
 FLEET_ROLES = {"owner", "administrator", "fleet_manager"}
 _EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
@@ -196,8 +199,19 @@ def _audit(cur, business_id, actor_id, action, target_type=None, target_id=None,
 def _business_endpoint(fn):
     @wraps(fn)
     def wrapped(*args, **kwargs):
+        global _schema_ready
         try:
-            ensure_business_schema()
+            if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+                origin = request.headers.get("Origin")
+                expected = urlsplit(request.host_url)
+                supplied = urlsplit(origin or "")
+                if not origin or supplied.scheme != expected.scheme or supplied.netloc != expected.netloc:
+                    return _json_error("Cross-origin request rejected.", 403)
+            if not _schema_ready:
+                with _schema_lock:
+                    if not _schema_ready:
+                        ensure_business_schema()
+                        _schema_ready = True
             return fn(*args, **kwargs)
         except psycopg2.Error:
             current_app.logger.exception("Business database operation failed")
@@ -494,6 +508,86 @@ def remove_member(business_id, user_id):
                 _audit(cur, business_id, actor["id"], "member.removed", "membership", removed["id"],
                        {"user_id": user_id, "role": removed["role"]})
                 return jsonify({"success": True, "message": "Company access removed. The person's BobSave account is unchanged."})
+    finally:
+        conn.close()
+
+
+@business_bp.get("/api/businesses/<int:business_id>/devices")
+@_business_endpoint
+def list_business_devices(business_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            user = _current_user(cur)
+            if not user:
+                return _json_error("Authentication required.", 401)
+            if not _require_member(cur, business_id, user["id"]):
+                return _json_error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT d.id, d.device_name, d.imei, d.status, d.created_at,
+                       v.registration_number,
+                       u.email AS assigned_email
+                FROM business_devices d
+                LEFT JOIN business_vehicles v ON v.id = d.vehicle_id
+                LEFT JOIN business_members m ON m.id = d.assigned_member_id
+                LEFT JOIN users u ON u.id = m.user_id
+                WHERE d.business_id = %s ORDER BY d.created_at DESC
+            """, (business_id,))
+            return jsonify({"devices": cur.fetchall()})
+    finally:
+        conn.close()
+
+
+@business_bp.post("/api/businesses/<int:business_id>/devices")
+@_business_endpoint
+def add_business_device(business_id):
+    data = request.get_json(silent=True) or {}
+    device_name = str(data.get("device_name", "")).strip()
+    imei = re.sub(r"\s+", "", str(data.get("imei", "")).strip()) or None
+    vehicle_id = data.get("vehicle_id")
+    assigned_member_id = data.get("assigned_member_id")
+    if not device_name or len(device_name) > 120:
+        return _json_error("Device name is required (maximum 120 characters).", 400)
+    if imei and not re.fullmatch(r"\d{14,16}", imei):
+        return _json_error("Enter a valid 14–16 digit IMEI.", 400)
+    try:
+        vehicle_id = int(vehicle_id) if vehicle_id not in (None, "") else None
+        assigned_member_id = int(assigned_member_id) if assigned_member_id not in (None, "") else None
+    except (TypeError, ValueError):
+        return _json_error("Vehicle or employee selection is invalid.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                user = _current_user(cur)
+                if not user:
+                    return _json_error("Authentication required.", 401)
+                if not _require_member(cur, business_id, user["id"], FLEET_ROLES):
+                    return _json_error("You do not have permission to manage business devices.", 403)
+                if vehicle_id is not None:
+                    cur.execute("SELECT id FROM business_vehicles WHERE id = %s AND business_id = %s",
+                                (vehicle_id, business_id))
+                    if not cur.fetchone():
+                        return _json_error("Selected vehicle does not belong to this company.", 400)
+                if assigned_member_id is not None:
+                    cur.execute("""
+                        SELECT id FROM business_members
+                        WHERE id = %s AND business_id = %s AND status = 'active'
+                    """, (assigned_member_id, business_id))
+                    if not cur.fetchone():
+                        return _json_error("Selected employee is not an active member of this company.", 400)
+                cur.execute("""
+                    INSERT INTO business_devices
+                        (business_id, vehicle_id, assigned_member_id, device_name, imei)
+                    VALUES (%s, %s, %s, %s, %s)
+                    RETURNING id, device_name, imei, status, created_at
+                """, (business_id, vehicle_id, assigned_member_id, device_name, imei))
+                device = cur.fetchone()
+                _audit(cur, business_id, user["id"], "device.created", "business_device", device["id"],
+                       {"device_name": device_name, "imei": imei})
+                return jsonify({"device": device}), 201
+    except psycopg2.errors.UniqueViolation:
+        return _json_error("That IMEI is already registered to this company's business devices.", 409)
     finally:
         conn.close()
 
