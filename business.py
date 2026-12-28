@@ -4,6 +4,8 @@ This module deliberately keeps company data separate from individual devices,
 subscriptions, and their existing ownership rules.
 """
 import hashlib
+import hmac
+import json
 import os
 import re
 import secrets
@@ -128,6 +130,11 @@ def ensure_business_schema():
                     ON business_devices (business_id, imei) WHERE imei IS NOT NULL
                 """)
                 cur.execute("""
+                    ALTER TABLE business_devices
+                    ADD COLUMN IF NOT EXISTS api_token_hash CHAR(64),
+                    ADD COLUMN IF NOT EXISTS token_issued_at TIMESTAMPTZ
+                """)
+                cur.execute("""
                     CREATE TABLE IF NOT EXISTS business_device_locations (
                         id BIGSERIAL PRIMARY KEY,
                         business_device_id BIGINT NOT NULL REFERENCES business_devices(id) ON DELETE CASCADE,
@@ -136,6 +143,13 @@ def ensure_business_schema():
                         source VARCHAR(40),
                         recorded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
                     )
+                """)
+                cur.execute("""
+                    ALTER TABLE business_device_locations
+                    ADD COLUMN IF NOT EXISTS accuracy_m DOUBLE PRECISION,
+                    ADD COLUMN IF NOT EXISTS speed_kph DOUBLE PRECISION,
+                    ADD COLUMN IF NOT EXISTS heading_deg DOUBLE PRECISION,
+                    ADD COLUMN IF NOT EXISTS received_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
                 """)
                 cur.execute("""
                     CREATE INDEX IF NOT EXISTS ix_business_device_locations_latest
@@ -588,18 +602,221 @@ def add_business_device(business_id):
                     """, (assigned_member_id, business_id))
                     if not cur.fetchone():
                         return _json_error("Selected employee is not an active member of this company.", 400)
+                raw_token = secrets.token_urlsafe(40)
+                token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
                 cur.execute("""
                     INSERT INTO business_devices
-                        (business_id, vehicle_id, assigned_member_id, device_name, imei)
-                    VALUES (%s, %s, %s, %s, %s)
-                    RETURNING id, device_name, imei, status, created_at
-                """, (business_id, vehicle_id, assigned_member_id, device_name, imei))
+                        (business_id, vehicle_id, assigned_member_id, device_name, imei,
+                         api_token_hash, token_issued_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+                    RETURNING id, device_name, imei, status, created_at, token_issued_at
+                """, (business_id, vehicle_id, assigned_member_id, device_name, imei, token_hash))
                 device = cur.fetchone()
                 _audit(cur, business_id, user["id"], "device.created", "business_device", device["id"],
-                       {"device_name": device_name, "imei": imei})
-                return jsonify({"device": device}), 201
+                       {"device_name": device_name, "imei": imei, "tracking_token_issued": True})
+                return jsonify({
+                    "device": device,
+                    "tracking_token": raw_token,
+                    "token_notice": "Copy this token now. It is shown only once. Store it securely on the GPS device or gateway."
+                }), 201
     except psycopg2.errors.UniqueViolation:
         return _json_error("That IMEI is already registered to this company's business devices.", 409)
+    finally:
+        conn.close()
+
+
+
+def _ensure_schema_for_telemetry():
+    global _schema_ready
+    if not _schema_ready:
+        with _schema_lock:
+            if not _schema_ready:
+                ensure_business_schema()
+                _schema_ready = True
+
+
+@business_bp.post("/api/business-device-telemetry/<int:device_id>/location")
+def ingest_business_location(device_id):
+    """Accept GPS telemetry from a business device using its per-device bearer token."""
+    try:
+        _ensure_schema_for_telemetry()
+        auth = request.headers.get("Authorization", "")
+        if not auth.startswith("Bearer "):
+            return _json_error("Device authorization required.", 401)
+        raw_token = auth[7:].strip()
+        if len(raw_token) < 40 or len(raw_token) > 160:
+            return _json_error("Invalid device authorization.", 401)
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        data = request.get_json(silent=True) or {}
+        try:
+            latitude = float(data.get("latitude"))
+            longitude = float(data.get("longitude"))
+        except (TypeError, ValueError):
+            return _json_error("Latitude and longitude must be numeric.", 400)
+        if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            return _json_error("GPS coordinates are outside valid ranges.", 400)
+        source = str(data.get("source", "gps")).strip().lower()[:40] or "gps"
+        try:
+            recorded_at = datetime.fromisoformat(
+                str(data.get("recorded_at", "")).replace("Z", "+00:00")
+            ) if data.get("recorded_at") else datetime.now(timezone.utc)
+        except ValueError:
+            return _json_error("recorded_at must be an ISO-8601 timestamp.", 400)
+        if recorded_at.tzinfo is None:
+            return _json_error("recorded_at must include a timezone.", 400)
+        recorded_at = recorded_at.astimezone(timezone.utc)
+        now = datetime.now(timezone.utc)
+        if recorded_at > now + timedelta(minutes=5):
+            return _json_error("Location timestamp is too far in the future.", 400)
+        if recorded_at < now - timedelta(days=30):
+            return _json_error("Location timestamp is older than the accepted 30-day window.", 400)
+        def optional_number(key, low, high):
+            value = data.get(key)
+            if value in (None, ""):
+                return None
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                raise ValueError(key)
+            if not (low <= number <= high):
+                raise ValueError(key)
+            return number
+        try:
+            accuracy = optional_number("accuracy_m", 0, 10000)
+            speed = optional_number("speed_kph", 0, 350)
+            heading = optional_number("heading_deg", 0, 360)
+        except ValueError as exc:
+            return _json_error("Invalid optional telemetry field: " + str(exc), 400)
+        conn = _connect()
+        try:
+            with conn:
+                with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                    cur.execute("""
+                        SELECT d.id, d.business_id
+                        FROM business_devices d
+                        JOIN business_accounts b ON b.id = d.business_id
+                        WHERE d.id = %s AND d.api_token_hash = %s
+                          AND d.status = 'active' AND b.status = 'active'
+                        FOR UPDATE OF d
+                    """, (device_id, token_hash))
+                    device = cur.fetchone()
+                    if not device:
+                        return _json_error("Invalid, revoked, or inactive device credential.", 401)
+                    cur.execute("""
+                        INSERT INTO business_device_locations
+                            (business_device_id, latitude, longitude, source, recorded_at,
+                             accuracy_m, speed_kph, heading_deg)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                        RETURNING id, recorded_at
+                    """, (device_id, latitude, longitude, source, recorded_at,
+                          accuracy, speed, heading))
+                    saved = cur.fetchone()
+                    cur.execute("""
+                        UPDATE business_devices SET updated_at = CURRENT_TIMESTAMP
+                        WHERE id = %s
+                    """, (device_id,))
+                    return jsonify({"success": True, "location_id": saved["id"],
+                                    "recorded_at": saved["recorded_at"].isoformat()}), 201
+        finally:
+            conn.close()
+    except psycopg2.Error:
+        current_app.logger.exception("Business telemetry database operation failed")
+        return _json_error("Telemetry service is temporarily unavailable.", 503)
+    except Exception:
+        current_app.logger.exception("Business telemetry request failed")
+        return _json_error("Unable to process location update.", 500)
+
+
+@business_bp.post("/api/businesses/<int:business_id>/devices/<int:device_id>/tracking-token")
+@_business_endpoint
+def rotate_business_device_token(business_id, device_id):
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                user = _current_user(cur)
+                if not user:
+                    return _json_error("Authentication required.", 401)
+                if not _require_member(cur, business_id, user["id"], FLEET_ROLES):
+                    return _json_error("You do not have permission to manage tracking credentials.", 403)
+                raw_token = secrets.token_urlsafe(40)
+                token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+                cur.execute("""
+                    UPDATE business_devices
+                    SET api_token_hash = %s, token_issued_at = CURRENT_TIMESTAMP
+                    WHERE id = %s AND business_id = %s
+                    RETURNING id, device_name
+                """, (token_hash, device_id, business_id))
+                device = cur.fetchone()
+                if not device:
+                    return _json_error("Business device not found.", 404)
+                _audit(cur, business_id, user["id"], "device.tracking_token_rotated",
+                       "business_device", device_id, {"device_name": device["device_name"]})
+                return jsonify({"tracking_token": raw_token,
+                                "token_notice": "The previous token has been revoked. Copy this new token now; it is shown only once."})
+    finally:
+        conn.close()
+
+
+@business_bp.get("/api/businesses/<int:business_id>/locations")
+@_business_endpoint
+def business_location_history(business_id):
+    try:
+        limit = min(max(int(request.args.get("limit", "200")), 1), 1000)
+    except ValueError:
+        return _json_error("limit must be a number between 1 and 1000.", 400)
+    device_id = request.args.get("device_id")
+    try:
+        device_id = int(device_id) if device_id else None
+    except ValueError:
+        return _json_error("Invalid device ID.", 400)
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            user = _current_user(cur)
+            if not user:
+                return _json_error("Authentication required.", 401)
+            if not _require_member(cur, business_id, user["id"]):
+                return _json_error("Business not found or access denied.", 404)
+            params = [business_id]
+            device_filter = ""
+            if device_id is not None:
+                device_filter = " AND d.id = %s"
+                params.append(device_id)
+            cur.execute("""
+                SELECT d.id AS device_id, d.device_name, d.imei,
+                       v.registration_number,
+                       latest.latitude, latest.longitude, latest.recorded_at,
+                       latest.accuracy_m, latest.speed_kph, latest.heading_deg,
+                       latest.source
+                FROM business_devices d
+                LEFT JOIN business_vehicles v ON v.id = d.vehicle_id
+                LEFT JOIN LATERAL (
+                    SELECT latitude, longitude, recorded_at, accuracy_m,
+                           speed_kph, heading_deg, source
+                    FROM business_device_locations
+                    WHERE business_device_id = d.id
+                    ORDER BY recorded_at DESC, id DESC LIMIT 1
+                ) latest ON TRUE
+                WHERE d.business_id = %s AND d.status = 'active' """ + device_filter + """
+                ORDER BY latest.recorded_at DESC NULLS LAST, d.device_name
+            """, tuple(params))
+            latest = cur.fetchall()
+            params = [business_id]
+            if device_id is not None:
+                params.append(device_id)
+            cur.execute("""
+                SELECT l.id, l.business_device_id AS device_id, d.device_name,
+                       v.registration_number, l.latitude, l.longitude, l.source,
+                       l.recorded_at, l.received_at, l.accuracy_m, l.speed_kph, l.heading_deg
+                FROM business_device_locations l
+                JOIN business_devices d ON d.id = l.business_device_id
+                LEFT JOIN business_vehicles v ON v.id = d.vehicle_id
+                WHERE d.business_id = %s """ + (" AND d.id = %s" if device_id is not None else "") + """
+                ORDER BY l.recorded_at DESC, l.id DESC LIMIT %s
+            """, tuple(params + [limit]))
+            history = cur.fetchall()
+            return jsonify({"latest": latest, "history": history})
     finally:
         conn.close()
 
