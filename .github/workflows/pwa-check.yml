@@ -2,7 +2,7 @@ name: BobSave PWA checks
 
 on:
   pull_request:
-    branches: [main-clean]
+    branches: [feature/business-foundation]
   push:
     branches: [feature/persistent-bobsave-pwa]
 
