@@ -75,4 +75,4 @@ To stop the service, run `.\stop.ps1` from this directory. The named volume and 
 
 ## Current integration status
 
-This repository adds the container and setup scripts only. It does not modify Cloudflare configuration, create an Access application, expose the terminal to the internet, or embed a terminal into the PWA. Those steps require the actual Cloudflare account/hostname and a deliberate deployment test. The terminal must remain unreachable remotely until the Access policy is in place.
+This repository adds the container and setup scripts plus an authenticated BobSave /terminal landing page and PWA shortcut. The landing page opens the terminal on a separate origin only when BOBSAVE_TERMINAL_URL is configured. It does not modify Cloudflare configuration, create an Access application, or expose the terminal to the internet. Those steps require the actual Cloudflare account/hostname and a deliberate deployment test. The terminal must remain unreachable remotely until the Access policy is in place.
