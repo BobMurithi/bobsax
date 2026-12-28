@@ -9,11 +9,13 @@ if [ "${#TTYD_PASSWORD}" -lt 24 ]; then
   exit 1
 fi
 
-# The tmux server owns the shell session. Disconnecting a browser client does
-# not kill this session; a later client attaches to the same named session.
+# Start the named session before ttyd accepts browser connections. The tmux
+# server owns the shell session, independently of the browser WebSocket.
+tmux has-session -t bobsave 2>/dev/null || tmux new-session -d -s bobsave -c /workspace
+
 exec ttyd \
   --port 7681 \
   --interface 0.0.0.0 \
   --credential "${TTYD_USERNAME}:${TTYD_PASSWORD}" \
   --writable \
-  tmux new-session -A -s bobsave -c /workspace
+  tmux attach-session -t bobsave
