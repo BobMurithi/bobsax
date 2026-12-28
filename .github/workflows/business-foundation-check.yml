@@ -18,5 +18,9 @@ jobs:
           python-version: "3.11"
       - name: Compile Python modules
         run: python -m py_compile app.py business.py run_flask.py
+      - name: Check business dashboard JavaScript syntax
+        run: |
+          python -c "import re; s=open('Where/business.html', encoding='utf-8').read(); m=re.search(r'<script>(.*?)</script>', s, re.S); assert m, 'business dashboard script not found'; open('/tmp/business-dashboard.js', 'w', encoding='utf-8').write(m.group(1))"
+          node --check /tmp/business-dashboard.js
       - name: Check whitespace errors
         run: git diff --check origin/main-clean...HEAD
