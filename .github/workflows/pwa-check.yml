@@ -1,0 +1,43 @@
+name: BobSave PWA checks
+
+on:
+  pull_request:
+    branches: [feature/business-foundation]
+  push:
+    branches: [feature/persistent-bobsave-pwa]
+
+jobs:
+  pwa-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Compile Python application
+        run: python -m py_compile app.py business.py run_flask.py
+      - name: Validate PWA manifest JSON
+        run: python -m json.tool manifest.json > /dev/null
+      - name: Validate PWA JavaScript syntax
+        run: |
+          node --check Where/pwa-init.js
+          node --check Where/service-worker.js
+      - name: Verify PWA safety invariants
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          app = Path("app.py").read_text(encoding="utf-8")
+          worker = Path("Where/service-worker.js").read_text(encoding="utf-8")
+          assert "@app.after_request" in app
+          assert "add_pwa_bootstrap" in app
+          assert "PWA_SERVICE_WORKER_PLACEHOLDER" not in app
+          assert "url.pathname.startsWith('/api/')" in worker
+          assert "url.pathname.startsWith('/for-business')" in worker
+          assert "OFFLINE_URL" in worker
+          print("PWA bootstrap, offline fallback, and authenticated-route cache exclusions verified.")
+          PY
+      - name: Check patch whitespace
+        run: git diff --check

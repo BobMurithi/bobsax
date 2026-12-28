@@ -191,6 +191,38 @@ def service_worker():
 def pwa_init():
     return send_file('Where/pwa-init.js', mimetype='application/javascript')
 
+
+@app.route('/pwa-icon.svg')
+def pwa_icon():
+    return send_file('Where/pwa-icon.svg', mimetype='image/svg+xml')
+
+@app.route('/offline')
+def offline_page():
+    return send_file('Where/offline.html', mimetype='text/html')
+
+@app.after_request
+def add_pwa_bootstrap(response):
+    """Add install metadata to HTML pages without editing each existing template."""
+    if response.status_code == 200 and response.mimetype == 'text/html':
+        try:
+            html = response.get_data(as_text=True)
+            additions = []
+            if 'rel="manifest"' not in html and "rel='manifest'" not in html:
+                additions.append('<link rel="manifest" href="/manifest.json">')
+            if 'name="theme-color"' not in html and "name='theme-color'" not in html:
+                additions.append('<meta name="theme-color" content="#0ea5e9">')
+            if 'apple-mobile-web-app-capable' not in html:
+                additions.append('<meta name="apple-mobile-web-app-capable" content="yes">')
+                additions.append('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">')
+            if '/pwa-init.js' not in html:
+                additions.append('<script src="/pwa-init.js" defer></script>')
+            if additions and '</head>' in html:
+                html = html.replace('</head>', '\n    ' + '\n    '.join(additions) + '\n</head>', 1)
+                response.set_data(html)
+        except Exception as pwa_error:
+            app.logger.warning("PWA bootstrap injection skipped: %s", pwa_error)
+    return response
+
 @app.route('/chatbot-widget.js')
 def chatbot_widget():
     return send_file('Where/chatbot-widget.js', mimetype='application/javascript')
