@@ -4,8 +4,6 @@ This module deliberately keeps company data separate from individual devices,
 subscriptions, and their existing ownership rules.
 """
 import hashlib
-import hmac
-import json
 import os
 import re
 import secrets
@@ -551,8 +549,10 @@ def list_business_devices(business_id):
                 return _json_error("Business not found or access denied.", 404)
             cur.execute("""
                 SELECT d.id, d.device_name, d.imei, d.status, d.created_at,
-                       v.registration_number,
-                       u.email AS assigned_email
+                       d.token_issued_at, v.registration_number,
+                       u.email AS assigned_email,
+                       (SELECT MAX(l.recorded_at) FROM business_device_locations l
+                        WHERE l.business_device_id = d.id) AS last_report
                 FROM business_devices d
                 LEFT JOIN business_vehicles v ON v.id = d.vehicle_id
                 LEFT JOIN business_members m ON m.id = d.assigned_member_id
@@ -702,6 +702,14 @@ def ingest_business_location(device_id):
                     device = cur.fetchone()
                     if not device:
                         return _json_error("Invalid, revoked, or inactive device credential.", 401)
+                    cur.execute("""
+                        SELECT received_at FROM business_device_locations
+                        WHERE business_device_id = %s
+                        ORDER BY received_at DESC, id DESC LIMIT 1
+                    """, (device_id,))
+                    previous_report = cur.fetchone()
+                    if previous_report and (now - previous_report["received_at"]).total_seconds() < 1:
+                        return _json_error("Location updates are limited to one per second per device.", 429)
                     cur.execute("""
                         INSERT INTO business_device_locations
                             (business_device_id, latitude, longitude, source, recorded_at,
