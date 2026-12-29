@@ -51,6 +51,8 @@ database and obtain a separate release approval before any production change.
 
 ## Current limitation
 
-This initial runner is infrastructure only. It does not create, alter, or
-migrate any BobSave business tables until reviewed SQL files are added under
-`versions/`.
+The current Phase 1 migration adds driver profiles, vehicle/driver assignment
+history, and same-business device relationship constraints. It is not a
+baseline migration and must not be used to infer or repair an unknown existing
+database state. A separate reviewed adoption procedure is still required for
+shared environments that already contain business data.
