@@ -2,9 +2,9 @@ name: Business foundation checks
 
 on:
   pull_request:
-    branches: [main-clean]
+    branches: [main-clean, feature/business-foundation]
   push:
-    branches: [feature/business-foundation]
+    branches: [feature/business-foundation, feature/business-operations-phase-1]
 
 jobs:
   syntax:
@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile Python modules
-        run: python -m py_compile app.py business.py run_flask.py
+        run: python -m py_compile app.py business.py business_operations.py migrations/runner.py run_flask.py
       - name: Check business dashboard JavaScript syntax
         run: |
           python -c "import re; s=open('Where/business.html', encoding='utf-8').read(); m=re.search(r'<script>(.*?)</script>', s, re.S); assert m, 'business dashboard script not found'; open('/tmp/business-dashboard.js', 'w', encoding='utf-8').write(m.group(1))"
