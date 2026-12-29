@@ -164,6 +164,30 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
                                    {"vehicle_id": self.vehicle_b, "driver_id": driver_id})
         self.assertEqual(response.status_code, 400)
 
+    def test_driver_cannot_be_deactivated_while_assigned(self):
+        driver = self.request_as(1, "post", f"/api/businesses/{self.business_a}/drivers",
+                                  {"full_name": "Active Assignment Driver"})
+        self.assertEqual(driver.status_code, 201)
+        driver_id = driver.get_json()["driver"]["id"]
+        assignment = self.request_as(1, "post", f"/api/businesses/{self.business_a}/assignments",
+                                      {"vehicle_id": self.vehicle_a, "driver_id": driver_id})
+        self.assertEqual(assignment.status_code, 201)
+        response = self.request_as(1, "patch",
+                                   f"/api/businesses/{self.business_a}/drivers/{driver_id}/status",
+                                   {"status": "inactive"})
+        self.assertEqual(response.status_code, 409)
+
+    def test_migration_apply_is_idempotent(self):
+        runner.apply()
+
+    def test_database_rejects_cross_business_device_vehicle_link(self):
+        with self.conn.cursor() as cur:
+            with self.assertRaises(psycopg2.errors.ForeignKeyViolation):
+                cur.execute("""
+                    INSERT INTO business_devices (business_id, vehicle_id, device_name)
+                    VALUES (%s, %s, 'Invalid Cross-Tenant Tracker')
+                """, (self.business_a, self.vehicle_b))
+
 
 if __name__ == "__main__":
     unittest.main()
