@@ -189,6 +189,7 @@ def update_driver(business_id, driver_id):
     if not data or set(data) - allowed:
         return _error("Provide one or more supported driver fields.", 400)
     updates, params = [], []
+    normalized_member_id = None
     for key in ("full_name", "phone", "license_number", "license_expiry", "member_id"):
         if key not in data:
             continue
@@ -215,6 +216,7 @@ def update_driver(business_id, driver_id):
                 value = int(value) if value not in (None, "") else None
             except (TypeError, ValueError):
                 return _error("Member selection is invalid.", 400)
+            normalized_member_id = value
         updates.append(f"{key} = %s")
         params.append(value)
     conn = _connect()
@@ -224,9 +226,9 @@ def update_driver(business_id, driver_id):
                 actor = _actor(cur, business_id, FLEET_ROLES)
                 if not actor:
                     return _error("You do not have permission to manage drivers.", 403)
-                if "member_id" in data and data["member_id"] not in (None, ""):
+                if "member_id" in data and normalized_member_id is not None:
                     cur.execute("SELECT id FROM business_members WHERE id=%s AND business_id=%s AND status='active'",
-                                (params[list(k for k in data if k in allowed).index("member_id")], business_id))
+                                (normalized_member_id, business_id))
                     if not cur.fetchone():
                         return _error("Selected employee is not an active member of this company.", 400)
                 params.extend([business_id, driver_id])
