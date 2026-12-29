@@ -1777,6 +1777,24 @@ def get_vehicle_lifecycle_summary(business_id):
             actor = _actor(cur, business_id)
             if not actor:
                 return _error("Business not found or access denied.", 404)
+            employee_filter = ""
+            employee_params = []
+            if actor["role"] == "employee":
+                employee_filter = """
+                    AND EXISTS (
+                        SELECT 1 FROM business_drivers d
+                        WHERE d.business_id=m.business_id AND d.member_id=%s AND d.status='active'
+                          AND (
+                            EXISTS (SELECT 1 FROM business_vehicle_assignments a
+                                    WHERE a.business_id=d.business_id AND a.driver_id=d.id
+                                      AND a.vehicle_id=m.vehicle_id AND a.ended_at IS NULL)
+                            OR EXISTS (SELECT 1 FROM business_job_assignments ja
+                                       WHERE ja.business_id=d.business_id AND ja.driver_id=d.id
+                                         AND ja.vehicle_id=m.vehicle_id AND ja.ended_at IS NULL)
+                          )
+                    )
+                """
+                employee_params.append(actor["member_id"])
             cur.execute("""
                 SELECT m.id, m.vehicle_id, v.registration_number, m.service_category,
                        m.description, m.service_date, m.next_due_date,
@@ -1804,18 +1822,22 @@ def get_vehicle_lifecycle_summary(business_id):
                   AND (m.next_due_date <= CURRENT_DATE + INTERVAL '30 days'
                        OR (m.next_due_odometer_km IS NOT NULL
                            AND m.next_due_odometer_km <= odo.latest_odometer_km + 500))
+            """ + employee_filter + """
                 ORDER BY m.next_due_date NULLS LAST, m.next_due_odometer_km NULLS LAST
                 LIMIT %s
-            """, (business_id, limit))
+            """, tuple([business_id] + employee_params + [limit]))
             due = cur.fetchall()
+            followup_filter = employee_filter.replace("m.business_id", "i.business_id").replace(
+                "m.vehicle_id", "i.vehicle_id")
             cur.execute("""
                 SELECT i.id, i.vehicle_id, v.registration_number, i.inspected_at,
                        i.result, i.notes, i.follow_up_required
                 FROM business_vehicle_inspections i
                 JOIN business_vehicles v ON v.business_id=i.business_id AND v.id=i.vehicle_id
                 WHERE i.business_id=%s AND i.follow_up_required=TRUE
+            """ + followup_filter + """
                 ORDER BY i.inspected_at DESC, i.id DESC LIMIT %s
-            """, (business_id, limit))
+            """, tuple([business_id] + employee_params + [limit]))
             followups = cur.fetchall()
             if actor["role"] == "viewer":
                 for item in followups:
