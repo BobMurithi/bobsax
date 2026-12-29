@@ -1124,7 +1124,19 @@ def get_business_job(business_id, job_id):
                 WHERE business_id = %s AND job_id = %s
                 ORDER BY created_at DESC, id DESC LIMIT 100
             """, (business_id, job_id))
-            return jsonify({"job": job, "events": cur.fetchall()})
+            events = cur.fetchall()
+            cur.execute("""
+                SELECT a.id, a.driver_id, d.full_name AS driver_name,
+                       a.vehicle_id, v.registration_number,
+                       a.assigned_at, a.ended_at, a.assigned_by, a.ended_by
+                FROM business_job_assignments a
+                JOIN business_drivers d ON d.business_id = a.business_id AND d.id = a.driver_id
+                JOIN business_vehicles v ON v.business_id = a.business_id AND v.id = a.vehicle_id
+                WHERE a.business_id = %s AND a.job_id = %s
+                ORDER BY a.assigned_at DESC, a.id DESC
+            """, (business_id, job_id))
+            assignments = cur.fetchall()
+            return jsonify({"job": job, "events": events, "assignment_history": assignments})
     finally:
         conn.close()
 
