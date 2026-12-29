@@ -16,7 +16,7 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "versions"
-MIGRATION_NAME = re.compile(r"^(\\d{3,})_[a-z0-9_]+\\.sql$")
+MIGRATION_NAME = re.compile(r"^(\d{3,})_[a-z0-9_]+\.sql$")
 LOCK_ID = 731905242
 
 REQUIRED_COLUMNS = {
