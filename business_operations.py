@@ -979,8 +979,11 @@ def list_business_jobs(business_id):
                        j.created_at, a.driver_id, d.full_name AS driver_name,
                        a.vehicle_id, v.registration_number
                 FROM business_jobs j
-                LEFT JOIN business_job_assignments a
-                  ON a.business_id = j.business_id AND a.job_id = j.id AND a.ended_at IS NULL
+                LEFT JOIN LATERAL (
+                    SELECT * FROM business_job_assignments
+                    WHERE business_id = j.business_id AND job_id = j.id
+                    ORDER BY assigned_at DESC, id DESC LIMIT 1
+                ) a ON TRUE
                 LEFT JOIN business_drivers d ON d.business_id = a.business_id AND d.id = a.driver_id
                 LEFT JOIN business_vehicles v ON v.business_id = a.business_id AND v.id = a.vehicle_id
                 WHERE j.business_id = %s
@@ -1099,7 +1102,7 @@ def get_business_job(business_id, job_id):
             job = cur.fetchone()
             if not job:
                 return _error("Job not found.", 404)
-            if actor["role"] not in MANAGEMENT_ROLES and actor["role"] != "fleet_manager":
+            if actor["role"] == "viewer":
                 job["customer_phone"] = None
             cur.execute("""
                 SELECT id, event_type, from_status, to_status, details, created_at, actor_user_id
