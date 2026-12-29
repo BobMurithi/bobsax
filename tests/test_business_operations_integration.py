@@ -178,6 +178,19 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
                                    {"vehicle_id": self.vehicle_b, "driver_id": driver_id})
         self.assertEqual(response.status_code, 400)
 
+    def test_business_activity_is_scoped_to_membership(self):
+        created = self.request_as(1, "post", f"/api/businesses/{self.business_a}/drivers",
+                                  {"full_name": "Activity Test Driver"})
+        self.assertEqual(created.status_code, 201)
+        owner_activity = self.request_as(1, "get", f"/api/businesses/{self.business_a}/activity")
+        self.assertEqual(owner_activity.status_code, 200)
+        self.assertTrue(any(item["action"] == "driver.created"
+                            for item in owner_activity.get_json()["activity"]))
+        viewer_activity = self.request_as(2, "get", f"/api/businesses/{self.business_a}/activity")
+        self.assertEqual(viewer_activity.status_code, 200)
+        cross_business = self.request_as(1, "get", f"/api/businesses/{self.business_b}/activity")
+        self.assertEqual(cross_business.status_code, 404)
+
     def test_driver_cannot_be_deactivated_while_assigned(self):
         driver = self.request_as(1, "post", f"/api/businesses/{self.business_a}/drivers",
                                   {"full_name": "Active Assignment Driver"})
