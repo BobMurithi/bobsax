@@ -967,7 +967,7 @@ def list_business_jobs(business_id):
                         SELECT 1 FROM business_job_assignments mine
                         JOIN business_drivers md ON md.id = mine.driver_id
                         WHERE mine.business_id = j.business_id AND mine.job_id = j.id
-                          AND mine.ended_at IS NULL AND md.member_id = %s
+                          AND md.member_id = %s
                     )
                 """
                 params.append(actor["member_id"])
@@ -991,7 +991,12 @@ def list_business_jobs(business_id):
                 ORDER BY j.scheduled_start_at NULLS LAST, j.created_at DESC, j.id DESC
                 LIMIT %s
             """, tuple(params))
-            return jsonify({"jobs": cur.fetchall()})
+            jobs = cur.fetchall()
+            if actor["role"] == "viewer":
+                for item in jobs:
+                    item["pickup_address"] = None
+                    item["destination_address"] = None
+            return jsonify({"jobs": jobs})
     finally:
         conn.close()
 
@@ -1107,6 +1112,8 @@ def get_business_job(business_id, job_id):
                 return _error("Job not found.", 404)
             if actor["role"] == "viewer":
                 job["customer_phone"] = None
+                job["pickup_address"] = None
+                job["destination_address"] = None
             cur.execute("""
                 SELECT id, event_type, from_status, to_status, details, created_at, actor_user_id
                 FROM business_job_events
