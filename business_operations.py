@@ -98,15 +98,15 @@ def list_drivers(business_id):
                 return _error("Business not found or access denied.", 404)
             cur.execute("""
                 SELECT d.id, d.full_name, d.phone,
-                       CASE WHEN m.role IN ('owner', 'administrator', 'fleet_manager') THEN d.license_number ELSE NULL END AS license_number,
-                       CASE WHEN m.role IN ('owner', 'administrator', 'fleet_manager') THEN d.license_expiry ELSE NULL END AS license_expiry,
+                       CASE WHEN %s IN ('owner', 'administrator', 'fleet_manager') THEN d.license_number ELSE NULL END AS license_number,
+                       CASE WHEN %s IN ('owner', 'administrator', 'fleet_manager') THEN d.license_expiry ELSE NULL END AS license_expiry,
                        d.status, d.member_id, u.email AS member_email,
                        d.created_at, d.updated_at
                 FROM business_drivers d
                 LEFT JOIN business_members m ON m.id = d.member_id
                 LEFT JOIN users u ON u.id = m.user_id
                 WHERE d.business_id = %s ORDER BY d.full_name
-            """, (business_id,))
+            """, (actor["role"], actor["role"], business_id))
             return jsonify({"drivers": cur.fetchall()})
     finally:
         conn.close()
@@ -502,6 +502,12 @@ def update_device(business_id, device_id):
     allowed = {"device_name", "imei", "vehicle_id", "assigned_member_id"}
     if not data or set(data) - allowed:
         return _error("Provide supported device fields.", 400)
+    for id_key in ("vehicle_id", "assigned_member_id"):
+        if id_key in data:
+            try:
+                data[id_key] = int(data[id_key]) if data[id_key] not in (None, "") else None
+            except (TypeError, ValueError):
+                return _error("Device assignment is invalid.", 400)
     values, params = [], []
     for key in ("device_name", "imei", "vehicle_id", "assigned_member_id"):
         if key not in data:
@@ -529,15 +535,15 @@ def update_device(business_id, device_id):
                 actor = _actor(cur, business_id, FLEET_ROLES)
                 if not actor:
                     return _error("You do not have permission to manage business devices.", 403)
-                if data.get("vehicle_id") not in (None, ""):
+                if data.get("vehicle_id") is not None:
                     cur.execute("SELECT id FROM business_vehicles WHERE id=%s AND business_id=%s",
-                                (int(data["vehicle_id"]), business_id))
+                                (data["vehicle_id"], business_id))
                     if not cur.fetchone():
                         return _error("Selected vehicle does not belong to this company.", 400)
-                if data.get("assigned_member_id") not in (None, ""):
+                if data.get("assigned_member_id") is not None:
                     cur.execute("""SELECT id FROM business_members WHERE id=%s
                                    AND business_id=%s AND status='active'""",
-                                (int(data["assigned_member_id"]), business_id))
+                                (data["assigned_member_id"], business_id))
                     if not cur.fetchone():
                         return _error("Selected employee is not an active member of this company.", 400)
                 params.extend([business_id, device_id])
