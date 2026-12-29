@@ -1,6 +1,8 @@
 """Business fleet operations endpoints added without changing legacy business routes."""
 import os
 from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+import re
 from functools import wraps
 from urllib.parse import urlsplit
 
@@ -1395,5 +1397,416 @@ def transition_business_job(business_id, job_id):
                 _audit(cur, business_id, actor["id"], "job.status_changed", "job", job_id,
                        {"from": current_status, "to": new_status})
                 return jsonify({"success": True, "status": new_status})
+    finally:
+        conn.close()
+
+
+# Vehicle lifecycle: maintenance, inspections, and expense ledger.
+MAINTENANCE_CATEGORIES = {"scheduled_service", "repair", "tyres", "battery", "inspection_followup", "other"}
+EXPENSE_CATEGORIES = {"fuel", "tolls_parking", "repairs_maintenance", "insurance_licensing", "cleaning", "other"}
+
+
+def _vehicle_access(cur, business_id, vehicle_id, actor):
+    if actor["role"] in FLEET_ROLES:
+        return True
+    if actor["role"] != "employee":
+        return False
+    cur.execute("""
+        SELECT 1 FROM business_drivers d
+        WHERE d.business_id = %s AND d.member_id = %s AND d.status = 'active'
+          AND (
+            EXISTS (SELECT 1 FROM business_vehicle_assignments a
+                    WHERE a.business_id = d.business_id AND a.driver_id = d.id
+                      AND a.vehicle_id = %s AND a.ended_at IS NULL)
+            OR EXISTS (SELECT 1 FROM business_job_assignments ja
+                       WHERE ja.business_id = d.business_id AND ja.driver_id = d.id
+                         AND ja.vehicle_id = %s AND ja.ended_at IS NULL)
+          )
+        LIMIT 1
+    """, (business_id, actor["member_id"], vehicle_id, vehicle_id))
+    return cur.fetchone() is not None
+
+
+def _lifecycle_decimal(value, field, allow_zero=False, max_value=999999999):
+    if value in (None, ""):
+        return None
+    try:
+        parsed = Decimal(str(value))
+        if not parsed.is_finite() or parsed > Decimal(str(max_value)):
+            raise InvalidOperation()
+        if parsed < 0 or (not allow_zero and parsed == 0):
+            raise InvalidOperation()
+        return parsed
+    except (InvalidOperation, ValueError, TypeError):
+        raise ValueError(field)
+
+
+def _iso_date(value, field, required=False):
+    if value in (None, ""):
+        if required:
+            raise ValueError(field)
+        return None
+    try:
+        return date.fromisoformat(str(value))
+    except ValueError:
+        raise ValueError(field)
+
+
+def _currency_code(value):
+    code = str(value or "").strip().upper()
+    if not re.fullmatch(r"[A-Z]{3}", code):
+        raise ValueError("currency_code")
+    return code
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/vehicles/<int:vehicle_id>/maintenance")
+@_endpoint
+def list_vehicle_maintenance(business_id, vehicle_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            actor = _actor(cur, business_id)
+            if not actor:
+                return _error("Business not found or access denied.", 404)
+            if not _vehicle_access(cur, business_id, vehicle_id, actor):
+                return _error("Vehicle not found or access denied.", 404)
+            cur.execute("""
+                SELECT id, service_category, description, service_provider, service_date,
+                       odometer_km, next_due_date, next_due_odometer_km, cost,
+                       currency_code, reference, created_at
+                FROM business_vehicle_maintenance
+                WHERE business_id=%s AND vehicle_id=%s
+                ORDER BY service_date DESC, id DESC LIMIT 100
+            """, (business_id, vehicle_id))
+            return jsonify({"maintenance": cur.fetchall()})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.post("/api/businesses/<int:business_id>/vehicles/<int:vehicle_id>/maintenance")
+@_endpoint
+def create_vehicle_maintenance(business_id, vehicle_id):
+    data = _json_body()
+    category = data.get("service_category", "other")
+    if category not in MAINTENANCE_CATEGORIES:
+        return _error("Invalid maintenance category.", 400)
+    description = str(data.get("description", "")).strip()
+    if not description or len(description) > 2000:
+        return _error("Maintenance description is required and limited to 2000 characters.", 400)
+    provider = str(data.get("service_provider", "")).strip() or None
+    reference = str(data.get("reference", "")).strip() or None
+    if (provider and len(provider) > 160) or (reference and len(reference) > 100):
+        return _error("Maintenance provider or reference is too long.", 400)
+    try:
+        service_date = _iso_date(data.get("service_date"), "service_date", required=True)
+        next_due_date = _iso_date(data.get("next_due_date"), "next_due_date")
+        odometer = _lifecycle_decimal(data.get("odometer_km"), "odometer_km", allow_zero=True)
+        next_odometer = _lifecycle_decimal(data.get("next_due_odometer_km"), "next_due_odometer_km", allow_zero=True)
+        cost = _lifecycle_decimal(data.get("cost"), "cost")
+        currency = _currency_code(data.get("currency_code")) if cost is not None else None
+        if next_due_date and next_due_date < service_date:
+            raise ValueError("next_due_date")
+        if next_odometer is not None and odometer is not None and next_odometer < odometer:
+            raise ValueError("next_due_odometer_km")
+    except ValueError as exc:
+        return _error(f"Invalid maintenance field: {exc.args[0]}.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id, FLEET_ROLES)
+                if not actor:
+                    return _error("You do not have permission to add maintenance records.", 403)
+                cur.execute("""
+                    INSERT INTO business_vehicle_maintenance
+                        (business_id, vehicle_id, service_category, description, service_provider,
+                         service_date, odometer_km, next_due_date, next_due_odometer_km,
+                         cost, currency_code, reference, created_by)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id, service_category, description, service_date, next_due_date,
+                              next_due_odometer_km, cost, currency_code
+                """, (business_id, vehicle_id, category, description, provider, service_date,
+                      odometer, next_due_date, next_odometer, cost, currency, reference, actor["id"]))
+                record = cur.fetchone()
+                _audit(cur, business_id, actor["id"], "vehicle.maintenance_created",
+                       "maintenance", record["id"], {"vehicle_id": vehicle_id, "category": category})
+                return jsonify({"maintenance": record}), 201
+    finally:
+        conn.close()
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/vehicles/<int:vehicle_id>/inspections")
+@_endpoint
+def list_vehicle_inspections(business_id, vehicle_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            actor = _actor(cur, business_id)
+            if not actor:
+                return _error("Business not found or access denied.", 404)
+            if not _vehicle_access(cur, business_id, vehicle_id, actor):
+                return _error("Vehicle not found or access denied.", 404)
+            cur.execute("""
+                SELECT i.id, i.driver_id, d.full_name AS driver_name, i.inspected_at,
+                       i.odometer_km, i.result, i.checklist, i.notes,
+                       i.follow_up_required, i.created_at
+                FROM business_vehicle_inspections i
+                LEFT JOIN business_drivers d ON d.business_id=i.business_id AND d.id=i.driver_id
+                WHERE i.business_id=%s AND i.vehicle_id=%s
+                ORDER BY i.inspected_at DESC, i.id DESC LIMIT 100
+            """, (business_id, vehicle_id))
+            return jsonify({"inspections": cur.fetchall()})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.post("/api/businesses/<int:business_id>/vehicles/<int:vehicle_id>/inspections")
+@_endpoint
+def create_vehicle_inspection(business_id, vehicle_id):
+    data = _json_body()
+    result = data.get("result")
+    if result not in {"pass", "fail"}:
+        return _error("Inspection result must be pass or fail.", 400)
+    notes = str(data.get("notes", "")).strip() or None
+    if notes and len(notes) > 2000:
+        return _error("Inspection notes are too long.", 400)
+    checklist = data.get("checklist", [])
+    if not isinstance(checklist, list) or len(checklist) > 30 or any(
+        not isinstance(item, str) or not item.strip() or len(item) > 120 for item in checklist
+    ):
+        return _error("Checklist must contain up to 30 short text items.", 400)
+    try:
+        odometer = _lifecycle_decimal(data.get("odometer_km"), "odometer_km", allow_zero=True)
+        inspected_at = _parse_job_datetime(data.get("inspected_at"), "inspected_at") if data.get("inspected_at") else None
+    except ValueError as exc:
+        return _error(f"Invalid inspection field: {exc.args[0]}.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id)
+                if not actor:
+                    return _error("Business not found or access denied.", 404)
+                if not _vehicle_access(cur, business_id, vehicle_id, actor):
+                    return _error("You do not have permission to inspect this vehicle.", 403)
+                driver_id = None
+                if actor["role"] == "employee":
+                    cur.execute("""
+                        SELECT id FROM business_drivers
+                        WHERE business_id=%s AND member_id=%s AND status='active'
+                        ORDER BY id LIMIT 1
+                    """, (business_id, actor["member_id"]))
+                    driver = cur.fetchone()
+                    if not driver:
+                        return _error("Your account is not linked to an active driver profile.", 403)
+                    driver_id = driver["id"]
+                elif data.get("driver_id") not in (None, ""):
+                    try:
+                        driver_id = int(data["driver_id"])
+                    except (TypeError, ValueError):
+                        return _error("Invalid driver selection.", 400)
+                    cur.execute("SELECT id FROM business_drivers WHERE business_id=%s AND id=%s",
+                                (business_id, driver_id))
+                    if not cur.fetchone():
+                        return _error("Selected driver does not belong to this business.", 400)
+                cur.execute("""
+                    INSERT INTO business_vehicle_inspections
+                        (business_id, vehicle_id, driver_id, inspected_at, odometer_km,
+                         result, checklist, notes, follow_up_required, created_by)
+                    VALUES (%s, %s, %s, COALESCE(%s, CURRENT_TIMESTAMP), %s, %s, %s::jsonb,
+                            %s, %s, %s)
+                    RETURNING id, vehicle_id, driver_id, inspected_at, result, follow_up_required
+                """, (business_id, vehicle_id, driver_id, inspected_at, odometer, result,
+                      __import__("json").dumps(checklist), notes, result == "fail", actor["id"]))
+                record = cur.fetchone()
+                _audit(cur, business_id, actor["id"], "vehicle.inspection_created",
+                       "inspection", record["id"], {"vehicle_id": vehicle_id, "result": result})
+                return jsonify({"inspection": record}), 201
+    finally:
+        conn.close()
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/expenses")
+@_endpoint
+def list_business_expenses(business_id):
+    try:
+        limit = min(max(int(request.args.get("limit", "50")), 1), 100)
+    except (TypeError, ValueError):
+        return _error("Expense limit must be between 1 and 100.", 400)
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            actor = _actor(cur, business_id)
+            if not actor:
+                return _error("Business not found or access denied.", 404)
+            params = [business_id]
+            employee_filter = ""
+            if actor["role"] == "employee":
+                employee_filter = """
+                    AND EXISTS (
+                        SELECT 1 FROM business_drivers d
+                        WHERE d.business_id=e.business_id AND d.id=e.driver_id
+                          AND d.member_id=%s
+                    )
+                """
+                params.append(actor["member_id"])
+            params.append(limit)
+            cur.execute("""
+                SELECT e.id, e.vehicle_id, v.registration_number, e.driver_id,
+                       e.category, e.expense_date, e.vendor, e.amount, e.currency_code,
+                       e.reference, e.notes, e.fuel_litres, e.fuel_unit_price,
+                       e.odometer_km, e.created_at
+                FROM business_vehicle_expenses e
+                LEFT JOIN business_vehicles v ON v.business_id=e.business_id AND v.id=e.vehicle_id
+                WHERE e.business_id=%s
+            """ + employee_filter + """
+                ORDER BY e.expense_date DESC, e.id DESC LIMIT %s
+            """, tuple(params))
+            expenses = cur.fetchall()
+            if actor["role"] == "viewer":
+                for item in expenses:
+                    item["notes"] = None
+                    item["reference"] = None
+            return jsonify({"expenses": expenses})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.post("/api/businesses/<int:business_id>/expenses")
+@_endpoint
+def create_business_expense(business_id):
+    data = _json_body()
+    category = data.get("category")
+    if category not in EXPENSE_CATEGORIES:
+        return _error("Invalid expense category.", 400)
+    vendor = str(data.get("vendor", "")).strip() or None
+    reference = str(data.get("reference", "")).strip() or None
+    notes = str(data.get("notes", "")).strip() or None
+    if (vendor and len(vendor) > 160) or (reference and len(reference) > 100) or (notes and len(notes) > 2000):
+        return _error("Expense vendor, reference, or notes are too long.", 400)
+    try:
+        expense_date = _iso_date(data.get("expense_date"), "expense_date", required=True)
+        amount = _lifecycle_decimal(data.get("amount"), "amount")
+        currency = _currency_code(data.get("currency_code"))
+        fuel_litres = _lifecycle_decimal(data.get("fuel_litres"), "fuel_litres") if category == "fuel" else None
+        fuel_unit_price = _lifecycle_decimal(data.get("fuel_unit_price"), "fuel_unit_price") if category == "fuel" else None
+        odometer = _lifecycle_decimal(data.get("odometer_km"), "odometer_km", allow_zero=True)
+        if category == "fuel" and (fuel_litres is None or fuel_unit_price is None):
+            raise ValueError("fuel_litres/fuel_unit_price")
+        if category != "fuel" and (data.get("fuel_litres") not in (None, "") or data.get("fuel_unit_price") not in (None, "")):
+            raise ValueError("fuel_fields")
+    except ValueError as exc:
+        return _error(f"Invalid expense field: {exc.args[0]}.", 400)
+    vehicle_id = data.get("vehicle_id")
+    driver_id = data.get("driver_id")
+    try:
+        vehicle_id = int(vehicle_id) if vehicle_id not in (None, "") else None
+        driver_id = int(driver_id) if driver_id not in (None, "") else None
+    except (TypeError, ValueError):
+        return _error("Invalid vehicle or driver selection.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id)
+                if not actor:
+                    return _error("Business not found or access denied.", 404)
+                if actor["role"] == "employee":
+                    if vehicle_id is None or not _vehicle_access(cur, business_id, vehicle_id, actor):
+                        return _error("You can only record expenses for vehicles assigned to your driver profile.", 403)
+                    cur.execute("""
+                        SELECT id FROM business_drivers
+                        WHERE business_id=%s AND member_id=%s AND status='active'
+                        ORDER BY id LIMIT 1
+                    """, (business_id, actor["member_id"]))
+                    driver = cur.fetchone()
+                    if not driver:
+                        return _error("Your account is not linked to an active driver profile.", 403)
+                    driver_id = driver["id"]
+                elif actor["role"] not in FLEET_ROLES:
+                    return _error("You do not have permission to create expenses.", 403)
+                if vehicle_id is not None:
+                    cur.execute("SELECT id FROM business_vehicles WHERE business_id=%s AND id=%s",
+                                (business_id, vehicle_id))
+                    if not cur.fetchone():
+                        return _error("Selected vehicle does not belong to this business.", 400)
+                if driver_id is not None:
+                    cur.execute("SELECT id FROM business_drivers WHERE business_id=%s AND id=%s",
+                                (business_id, driver_id))
+                    if not cur.fetchone():
+                        return _error("Selected driver does not belong to this business.", 400)
+                cur.execute("""
+                    INSERT INTO business_vehicle_expenses
+                        (business_id, vehicle_id, driver_id, category, expense_date, vendor,
+                         amount, currency_code, reference, notes, fuel_litres,
+                         fuel_unit_price, odometer_km, created_by)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id, vehicle_id, driver_id, category, expense_date,
+                              amount, currency_code, fuel_litres, fuel_unit_price
+                """, (business_id, vehicle_id, driver_id, category, expense_date, vendor,
+                      amount, currency, reference, notes, fuel_litres, fuel_unit_price,
+                      odometer, actor["id"]))
+                record = cur.fetchone()
+                _audit(cur, business_id, actor["id"], "vehicle.expense_created",
+                       "expense", record["id"], {"vehicle_id": vehicle_id, "category": category})
+                return jsonify({"expense": record}), 201
+    finally:
+        conn.close()
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/vehicle-lifecycle-summary")
+@_endpoint
+def get_vehicle_lifecycle_summary(business_id):
+    try:
+        limit = min(max(int(request.args.get("limit", "50")), 1), 100)
+    except (TypeError, ValueError):
+        return _error("Summary limit must be between 1 and 100.", 400)
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            actor = _actor(cur, business_id)
+            if not actor:
+                return _error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT m.id, m.vehicle_id, v.registration_number, m.service_category,
+                       m.description, m.service_date, m.next_due_date,
+                       m.next_due_odometer_km, odo.latest_odometer_km,
+                       CASE
+                         WHEN m.next_due_date <= CURRENT_DATE
+                           OR (m.next_due_odometer_km IS NOT NULL
+                               AND m.next_due_odometer_km <= odo.latest_odometer_km)
+                         THEN 'overdue'
+                         ELSE 'due_soon'
+                       END AS due_status
+                FROM business_vehicle_maintenance m
+                JOIN business_vehicles v ON v.business_id=m.business_id AND v.id=m.vehicle_id
+                LEFT JOIN LATERAL (
+                    SELECT GREATEST(
+                        COALESCE((SELECT MAX(odometer_km) FROM business_vehicle_maintenance
+                                  WHERE business_id=m.business_id AND vehicle_id=m.vehicle_id), 0),
+                        COALESCE((SELECT MAX(odometer_km) FROM business_vehicle_inspections
+                                  WHERE business_id=m.business_id AND vehicle_id=m.vehicle_id), 0),
+                        COALESCE((SELECT MAX(odometer_km) FROM business_vehicle_expenses
+                                  WHERE business_id=m.business_id AND vehicle_id=m.vehicle_id), 0)
+                    ) AS latest_odometer_km
+                ) odo ON TRUE
+                WHERE m.business_id=%s
+                  AND (m.next_due_date <= CURRENT_DATE + INTERVAL '30 days'
+                       OR (m.next_due_odometer_km IS NOT NULL
+                           AND m.next_due_odometer_km <= odo.latest_odometer_km + 500))
+                ORDER BY m.next_due_date NULLS LAST, m.next_due_odometer_km NULLS LAST
+                LIMIT %s
+            """, (business_id, limit))
+            due = cur.fetchall()
+            cur.execute("""
+                SELECT i.id, i.vehicle_id, v.registration_number, i.inspected_at,
+                       i.result, i.notes, i.follow_up_required
+                FROM business_vehicle_inspections i
+                JOIN business_vehicles v ON v.business_id=i.business_id AND v.id=i.vehicle_id
+                WHERE i.business_id=%s AND i.follow_up_required=TRUE
+                ORDER BY i.inspected_at DESC, i.id DESC LIMIT %s
+            """, (business_id, limit))
+            followups = cur.fetchall()
+            return jsonify({"maintenance_due": due, "inspection_followups": followups})
     finally:
         conn.close()
