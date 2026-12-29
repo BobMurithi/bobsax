@@ -21,6 +21,11 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
         missing = [name for name in required if not os.getenv(name)]
         if missing:
             raise unittest.SkipTest("PostgreSQL test database not configured: " + ", ".join(missing))
+        if os.getenv("BOBSAVE_TEST_DATABASE") != "1" or os.getenv("PGDATABASE") != "bobsave_test":
+            raise RuntimeError(
+                "Refusing destructive schema reset: set BOBSAVE_TEST_DATABASE=1 "
+                "and use the dedicated bobsave_test database only."
+            )
 
         cls.conn = psycopg2.connect(
             host=os.getenv("PGHOST"), database=os.getenv("PGDATABASE"),
