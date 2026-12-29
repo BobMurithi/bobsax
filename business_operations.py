@@ -1900,3 +1900,165 @@ def list_accessible_business_vehicles(business_id):
             return jsonify({"vehicles": cur.fetchall()})
     finally:
         conn.close()
+
+
+# In-app notification inbox and configurable trigger rules.
+SUPPORTED_NOTIFICATION_EVENTS = {
+    "geofence.entered", "geofence.exited", "tracking.overspeed",
+    "job.assigned", "job.status_changed", "vehicle.inspection_failed"
+}
+NOTIFICATION_ROLES = {"owner", "administrator", "fleet_manager", "employee", "viewer"}
+DEFAULT_NOTIFICATION_ROLES = ["owner", "administrator", "fleet_manager"]
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/notifications")
+@_endpoint
+def list_business_notifications(business_id):
+    try:
+        limit = min(max(int(request.args.get("limit", "50")), 1), 100)
+    except (TypeError, ValueError):
+        return _error("Notification limit must be between 1 and 100.", 400)
+    unread_only = request.args.get("unread_only", "false").lower() in {"1", "true", "yes"}
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            actor = _actor(cur, business_id)
+            if not actor:
+                return _error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT id, trigger_event_type, title, body, entity_type, entity_id,
+                       created_at, read_at
+                FROM business_notifications
+                WHERE business_id=%s AND recipient_member_id=%s
+                  AND (%s=FALSE OR read_at IS NULL)
+                ORDER BY created_at DESC, id DESC LIMIT %s
+            """, (business_id, actor["member_id"], unread_only, limit))
+            notifications = cur.fetchall()
+            cur.execute("""
+                SELECT COUNT(*) AS unread_count FROM business_notifications
+                WHERE business_id=%s AND recipient_member_id=%s AND read_at IS NULL
+            """, (business_id, actor["member_id"]))
+            unread_count = cur.fetchone()["unread_count"]
+            return jsonify({"notifications": notifications, "unread_count": unread_count})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.post("/api/businesses/<int:business_id>/notifications/<int:notification_id>/read")
+@_endpoint
+def mark_business_notification_read(business_id, notification_id):
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id)
+                if not actor:
+                    return _error("Business not found or access denied.", 404)
+                cur.execute("""
+                    UPDATE business_notifications
+                    SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+                    WHERE business_id=%s AND recipient_member_id=%s AND id=%s
+                    RETURNING id, read_at
+                """, (business_id, actor["member_id"], notification_id))
+                notification = cur.fetchone()
+                if not notification:
+                    return _error("Notification not found.", 404)
+                return jsonify({"notification": notification})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.post("/api/businesses/<int:business_id>/notifications/read-all")
+@_endpoint
+def mark_all_business_notifications_read(business_id):
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id)
+                if not actor:
+                    return _error("Business not found or access denied.", 404)
+                cur.execute("""
+                    UPDATE business_notifications
+                    SET read_at = CURRENT_TIMESTAMP
+                    WHERE business_id=%s AND recipient_member_id=%s AND read_at IS NULL
+                """, (business_id, actor["member_id"]))
+                return jsonify({"success": True, "marked_read": cur.rowcount})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/automation-rules")
+@_endpoint
+def list_business_automation_rules(business_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            if not _actor(cur, business_id):
+                return _error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT trigger_event_type, enabled, recipient_roles, updated_at
+                FROM business_automation_rules
+                WHERE business_id=%s ORDER BY trigger_event_type
+            """, (business_id,))
+            existing = {row["trigger_event_type"]: row for row in cur.fetchall()}
+            rules = []
+            for event_type in sorted(SUPPORTED_NOTIFICATION_EVENTS):
+                rules.append(existing.get(event_type) or {
+                    "trigger_event_type": event_type,
+                    "enabled": True,
+                    "recipient_roles": DEFAULT_NOTIFICATION_ROLES,
+                    "updated_at": None
+                })
+            return jsonify({"rules": rules})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.patch("/api/businesses/<int:business_id>/automation-rules/<string:event_type>")
+@_endpoint
+def update_business_automation_rule(business_id, event_type):
+    if event_type not in SUPPORTED_NOTIFICATION_EVENTS:
+        return _error("Unsupported automation trigger.", 400)
+    data = _json_body()
+    if not data or set(data) - {"enabled", "recipient_roles"}:
+        return _error("Provide supported automation rule fields only.", 400)
+    if "enabled" in data and not isinstance(data["enabled"], bool):
+        return _error("enabled must be a boolean.", 400)
+    roles = data.get("recipient_roles", DEFAULT_NOTIFICATION_ROLES)
+    if not isinstance(roles, list) or len(set(roles)) != len(roles) or any(
+        role not in NOTIFICATION_ROLES for role in roles
+    ):
+        return _error("recipient_roles must be a unique list of supported business roles.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id, FLEET_ROLES)
+                if not actor:
+                    return _error("You do not have permission to manage automation rules.", 403)
+                cur.execute("""
+                    SELECT enabled, recipient_roles FROM business_automation_rules
+                    WHERE business_id=%s AND trigger_event_type=%s FOR UPDATE
+                """, (business_id, event_type))
+                current = cur.fetchone()
+                enabled = data.get("enabled", current["enabled"] if current else True)
+                if "recipient_roles" not in data and current:
+                    roles = list(current["recipient_roles"])
+                cur.execute("""
+                    INSERT INTO business_automation_rules
+                        (business_id, trigger_event_type, enabled, recipient_roles, created_by)
+                    VALUES (%s, %s, %s, %s, %s)
+                    ON CONFLICT (business_id, trigger_event_type) DO UPDATE SET
+                        enabled=EXCLUDED.enabled, recipient_roles=EXCLUDED.recipient_roles,
+                        updated_at=CURRENT_TIMESTAMP
+                    RETURNING trigger_event_type, enabled, recipient_roles, updated_at
+                """, (business_id, event_type, enabled, roles, actor["id"]))
+                rule = cur.fetchone()
+                _audit(cur, business_id, actor["id"], "automation.rule_updated",
+                       "automation_rule", business_id,
+                       {"trigger_event_type": event_type, "enabled": enabled,
+                        "recipient_roles": roles})
+                return jsonify({"rule": rule})
+    finally:
+        conn.close()
