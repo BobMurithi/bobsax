@@ -75,8 +75,13 @@
       deferredPrompt = null;
       try {
         await promptEvent.prompt();
-        await promptEvent.userChoice;
-        if (panel) panel.remove();
+        const choice = await promptEvent.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          if (panel) panel.remove();
+        } else {
+          if (message) message.textContent = 'Installation was not completed. ' + manualInstructions();
+          if (actionButton) actionButton.textContent = 'Installation help';
+        }
       } catch (error) {
         console.warn('BobSave install prompt was not completed:', error);
         if (message) message.textContent = manualInstructions();
@@ -108,8 +113,13 @@
   window.addEventListener('load', () => {
     if (isInstalled()) return;
     createPanel();
-    if (message) message.textContent = 'Add BobSave Beta to your home screen for app-style access.';
-    if (actionButton) actionButton.textContent = 'How to install';
+    if (deferredPrompt) {
+      if (message) message.textContent = 'Install the beta app on this device. You can remove it at any time.';
+      if (actionButton) actionButton.textContent = 'Install app';
+    } else {
+      if (message) message.textContent = 'Add BobSave Beta to your home screen for app-style access.';
+      if (actionButton) actionButton.textContent = 'How to install';
+    }
   });
 
   // Landing-page CTA shares the same install action.
