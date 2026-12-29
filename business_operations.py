@@ -1284,7 +1284,7 @@ def assign_business_job(business_id, job_id):
                     VALUES (%s, %s, %s, 'job.assigned', %s, 'assigned', %s::jsonb)
                 """, (business_id, job_id, actor["id"], job["status"],
                       __import__("json").dumps({"driver_id": driver_id, "vehicle_id": vehicle_id,
-                                                "assignment_id": assignment_id}))
+                                                "assignment_id": assignment_id})))
                 _audit(cur, business_id, actor["id"], "job.assigned", "job", job_id,
                        {"driver_id": driver_id, "vehicle_id": vehicle_id})
                 return jsonify({"success": True, "assignment_id": assignment_id, "status": "assigned"}), 201
