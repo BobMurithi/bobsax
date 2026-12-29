@@ -1823,3 +1823,39 @@ def get_vehicle_lifecycle_summary(business_id):
             return jsonify({"maintenance_due": due, "inspection_followups": followups})
     finally:
         conn.close()
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/accessible-vehicles")
+@_endpoint
+def list_accessible_business_vehicles(business_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            actor = _actor(cur, business_id)
+            if not actor:
+                return _error("Business not found or access denied.", 404)
+            if actor["role"] == "employee":
+                cur.execute("""
+                    SELECT DISTINCT v.id, v.registration_number, v.make, v.model, v.status
+                    FROM business_vehicles v
+                    JOIN business_drivers d ON d.business_id=v.business_id
+                    WHERE v.business_id=%s AND d.member_id=%s AND d.status='active'
+                      AND (
+                        EXISTS (SELECT 1 FROM business_vehicle_assignments a
+                                WHERE a.business_id=v.business_id AND a.vehicle_id=v.id
+                                  AND a.driver_id=d.id AND a.ended_at IS NULL)
+                        OR EXISTS (SELECT 1 FROM business_job_assignments ja
+                                   WHERE ja.business_id=v.business_id AND ja.vehicle_id=v.id
+                                     AND ja.driver_id=d.id AND ja.ended_at IS NULL)
+                      )
+                    ORDER BY v.registration_number
+                """, (business_id, actor["member_id"]))
+            else:
+                cur.execute("""
+                    SELECT id, registration_number, make, model, status
+                    FROM business_vehicles WHERE business_id=%s
+                    ORDER BY registration_number
+                """, (business_id,))
+            return jsonify({"vehicles": cur.fetchall()})
+    finally:
+        conn.close()
