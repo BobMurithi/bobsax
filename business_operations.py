@@ -933,7 +933,7 @@ def _job_can_view(cur, business_id, job_id, actor):
         SELECT 1
         FROM business_job_assignments a
         JOIN business_drivers d ON d.id = a.driver_id
-        WHERE a.business_id = %s AND a.job_id = %s AND a.ended_at IS NULL
+        WHERE a.business_id = %s AND a.job_id = %s
           AND d.member_id = %s
     """, (business_id, job_id, actor["member_id"]))
     return cur.fetchone() is not None
