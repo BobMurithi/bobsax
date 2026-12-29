@@ -219,9 +219,6 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
                 """, (self.business_a, self.vehicle_b))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_geofence_entry_exit_and_out_of_order_points(self):
         fence_response = self.request_as(1, "post",
             f"/api/businesses/{self.business_a}/geofences", {
@@ -307,3 +304,5 @@ if __name__ == "__main__":
             f"/api/businesses/{self.business_b}/geofences")
         self.assertEqual(cross_business.status_code, 404)
 
+if __name__ == "__main__":
+    unittest.main()
