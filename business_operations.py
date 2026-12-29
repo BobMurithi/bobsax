@@ -633,3 +633,197 @@ def set_device_status(business_id, device_id):
                 return jsonify({"device": device})
     finally:
         conn.close()
+
+# Geofence management and tracking-event history.
+GEOFENCE_MIN_RADIUS_M = 25
+GEOFENCE_MAX_RADIUS_M = 100000
+
+
+def _geofence_payload(data, partial=False):
+    allowed = {"name", "description", "center_latitude", "center_longitude", "radius_m"}
+    if not data or set(data) - allowed:
+        return None, "Provide supported geofence fields only."
+    required = {"name", "center_latitude", "center_longitude", "radius_m"}
+    if not partial and not required.issubset(data):
+        return None, "Name, centre coordinates, and radius are required."
+    result = {}
+    if "name" in data:
+        name = str(data["name"]).strip()
+        if not name or len(name) > 120:
+            return None, "Geofence name is required and must be 120 characters or fewer."
+        result["name"] = name
+    if "description" in data:
+        description = str(data["description"]).strip() or None
+        if description and len(description) > 500:
+            return None, "Description must be 500 characters or fewer."
+        result["description"] = description
+    for key, low, high in (
+        ("center_latitude", -90, 90), ("center_longitude", -180, 180),
+        ("radius_m", GEOFENCE_MIN_RADIUS_M, GEOFENCE_MAX_RADIUS_M)
+    ):
+        if key in data:
+            try:
+                value = float(data[key])
+                if not value == value or value in (float("inf"), float("-inf")):
+                    raise ValueError()
+                if not low <= value <= high:
+                    raise ValueError()
+                if key == "radius_m" and not value.is_integer():
+                    raise ValueError()
+                result[key] = int(value) if key == "radius_m" else value
+            except (TypeError, ValueError, OverflowError):
+                return None, f"{key} is outside its supported range."
+    return result, None
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/geofences")
+@_endpoint
+def list_geofences(business_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            if not _actor(cur, business_id):
+                return _error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT id, name, description, center_latitude, center_longitude,
+                       radius_m, status, created_at, updated_at
+                FROM business_geofences
+                WHERE business_id = %s
+                ORDER BY status, name, id
+            """, (business_id,))
+            return jsonify({"geofences": cur.fetchall()})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.post("/api/businesses/<int:business_id>/geofences")
+@_endpoint
+def create_geofence(business_id):
+    payload, error = _geofence_payload(_json_body())
+    if error:
+        return _error(error, 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id, FLEET_ROLES)
+                if not actor:
+                    return _error("You do not have permission to manage geofences.", 403)
+                cur.execute("""
+                    INSERT INTO business_geofences
+                        (business_id, name, description, center_latitude,
+                         center_longitude, radius_m, created_by)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id, name, description, center_latitude,
+                              center_longitude, radius_m, status, created_at, updated_at
+                """, (business_id, payload["name"], payload.get("description"),
+                      payload["center_latitude"], payload["center_longitude"],
+                      payload["radius_m"], actor["id"]))
+                fence = cur.fetchone()
+                _audit(cur, business_id, actor["id"], "geofence.created",
+                       "geofence", fence["id"], {"name": fence["name"]})
+                return jsonify({"geofence": fence}), 201
+    finally:
+        conn.close()
+
+
+@business_ops_bp.patch("/api/businesses/<int:business_id>/geofences/<int:geofence_id>")
+@_endpoint
+def update_geofence(business_id, geofence_id):
+    payload, error = _geofence_payload(_json_body(), partial=True)
+    if error:
+        return _error(error, 400)
+    if not payload:
+        return _error("Provide at least one geofence field to update.", 400)
+    updates = [f"{key} = %s" for key in payload]
+    params = list(payload.values())
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id, FLEET_ROLES)
+                if not actor:
+                    return _error("You do not have permission to manage geofences.", 403)
+                params.extend([business_id, geofence_id])
+                cur.execute(f"""
+                    UPDATE business_geofences
+                    SET {", ".join(updates)}, updated_at = CURRENT_TIMESTAMP
+                    WHERE business_id = %s AND id = %s
+                    RETURNING id, name, description, center_latitude,
+                              center_longitude, radius_m, status, created_at, updated_at
+                """, params)
+                fence = cur.fetchone()
+                if not fence:
+                    return _error("Geofence not found.", 404)
+                _audit(cur, business_id, actor["id"], "geofence.updated",
+                       "geofence", geofence_id, {"fields": sorted(payload)})
+                return jsonify({"geofence": fence})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.patch("/api/businesses/<int:business_id>/geofences/<int:geofence_id>/status")
+@_endpoint
+def set_geofence_status(business_id, geofence_id):
+    status = _json_body().get("status")
+    if status not in {"active", "inactive"}:
+        return _error("Status must be active or inactive.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id, FLEET_ROLES)
+                if not actor:
+                    return _error("You do not have permission to manage geofences.", 403)
+                cur.execute("""
+                    UPDATE business_geofences SET status = %s, updated_at = CURRENT_TIMESTAMP
+                    WHERE business_id = %s AND id = %s RETURNING id, status
+                """, (status, business_id, geofence_id))
+                fence = cur.fetchone()
+                if not fence:
+                    return _error("Geofence not found.", 404)
+                if status == "inactive":
+                    cur.execute("DELETE FROM business_geofence_device_state WHERE business_id = %s AND geofence_id = %s",
+                                (business_id, geofence_id))
+                _audit(cur, business_id, actor["id"], "geofence.status_changed",
+                       "geofence", geofence_id, {"status": status})
+                return jsonify({"geofence": fence})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/tracking-events")
+@_endpoint
+def list_tracking_events(business_id):
+    try:
+        limit = min(max(int(request.args.get("limit", "50")), 1), 100)
+        before_id = int(request.args["before_id"]) if request.args.get("before_id") else None
+        if before_id is not None and before_id < 1:
+            raise ValueError()
+    except (TypeError, ValueError):
+        return _error("Invalid event pagination parameters.", 400)
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            if not _actor(cur, business_id):
+                return _error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT e.id, e.event_type, e.occurred_at, e.details,
+                       e.geofence_id, g.name AS geofence_name,
+                       e.business_device_id AS device_id, d.device_name,
+                       e.vehicle_id, v.registration_number
+                FROM business_tracking_events e
+                JOIN business_geofences g ON g.id = e.geofence_id
+                JOIN business_devices d ON d.id = e.business_device_id
+                LEFT JOIN business_vehicles v ON v.id = e.vehicle_id
+                WHERE e.business_id = %s
+                  AND (%s IS NULL OR e.id < %s)
+                ORDER BY e.id DESC
+                LIMIT %s
+            """, (business_id, before_id, before_id, limit))
+            events = cur.fetchall()
+            next_before_id = events[-1]["id"] if len(events) == limit else None
+            return jsonify({"events": events, "next_before_id": next_before_id})
+    finally:
+        conn.close()
+
