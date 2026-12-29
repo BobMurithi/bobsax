@@ -45,6 +45,11 @@ jobs:
         run: |
           python -c "import re; s=open('Where/business.html', encoding='utf-8').read(); m=re.search(r'<script>(.*?)</script>', s, re.S); assert m, 'business dashboard script not found'; open('/tmp/business-dashboard.js', 'w', encoding='utf-8').write(m.group(1))"
           node --check /tmp/business-dashboard.js
+      - name: Check beta PWA assets and JavaScript
+        run: |
+          node --check Where/pwa-init.js
+          node --check Where/service-worker.js
+          python -c "import json,pathlib; m=json.load(open('manifest.json', encoding='utf-8')); assert m['name'] == 'BobSave Beta'; [(_ for _ in ()).throw(AssertionError(icon['src'])) for icon in m['icons'] if not pathlib.Path(icon['src'].lstrip('/')).exists()]"
       - name: Run PostgreSQL business operations integration tests
         run: python -m unittest discover -s tests -p 'test_business_operations_integration.py' -v
       - name: Check whitespace errors
