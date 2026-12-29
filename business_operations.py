@@ -855,19 +855,19 @@ def update_tracking_settings(business_id):
     data = _json_body()
     if not data or set(data) - {"speed_limit_kph", "overspeed_cooldown_seconds"}:
         return _error("Provide supported tracking settings.", 400)
-    speed_limit = None
-    cooldown = 300
+    parsed_speed = None
     if "speed_limit_kph" in data and data["speed_limit_kph"] not in (None, ""):
         try:
-            speed_limit = float(data["speed_limit_kph"])
-            if not 10 <= speed_limit <= 250:
+            parsed_speed = float(data["speed_limit_kph"])
+            if not 10 <= parsed_speed <= 250:
                 raise ValueError()
         except (TypeError, ValueError):
             return _error("Speed limit must be between 10 and 250 km/h, or blank to disable.", 400)
+    parsed_cooldown = None
     if "overspeed_cooldown_seconds" in data:
         try:
-            cooldown = int(data["overspeed_cooldown_seconds"])
-            if not 60 <= cooldown <= 3600:
+            parsed_cooldown = int(data["overspeed_cooldown_seconds"])
+            if not 60 <= parsed_cooldown <= 3600:
                 raise ValueError()
         except (TypeError, ValueError):
             return _error("Overspeed cooldown must be between 60 and 3600 seconds.", 400)
@@ -878,6 +878,16 @@ def update_tracking_settings(business_id):
                 actor = _actor(cur, business_id, FLEET_ROLES)
                 if not actor:
                     return _error("You do not have permission to manage tracking settings.", 403)
+                cur.execute("""
+                    SELECT speed_limit_kph, overspeed_cooldown_seconds
+                    FROM business_tracking_settings WHERE business_id = %s FOR UPDATE
+                """, (business_id,))
+                current = cur.fetchone()
+                speed_limit = (parsed_speed if "speed_limit_kph" in data
+                               else (float(current["speed_limit_kph"])
+                                     if current and current["speed_limit_kph"] is not None else None))
+                cooldown = (parsed_cooldown if parsed_cooldown is not None
+                            else (int(current["overspeed_cooldown_seconds"]) if current else 300))
                 cur.execute("""
                     INSERT INTO business_tracking_settings
                         (business_id, speed_limit_kph, overspeed_cooldown_seconds, updated_by)
