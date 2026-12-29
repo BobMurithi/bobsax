@@ -4,6 +4,7 @@ This module deliberately keeps company data separate from individual devices,
 subscriptions, and their existing ownership rules.
 """
 import hashlib
+import json
 import os
 import math
 import re
