@@ -5,6 +5,8 @@ one; never point this test suite at a production or shared staging database.
 """
 import os
 import unittest
+import hashlib
+from datetime import datetime, timedelta, timezone
 
 import psycopg2
 from flask import Flask
@@ -54,6 +56,7 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
 
         cls.app = Flask(__name__)
         cls.app.secret_key = "integration-test-only"
+        cls.app.register_blueprint(business.business_bp)
         cls.app.register_blueprint(business_ops_bp)
         cls.app.config.update(TESTING=True, SERVER_NAME="localhost")
         cls.client = cls.app.test_client()
@@ -218,3 +221,89 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_geofence_entry_exit_and_out_of_order_points(self):
+        fence_response = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/geofences", {
+                "name": "Main depot", "center_latitude": 0, "center_longitude": 0,
+                "radius_m": 1000
+            })
+        self.assertEqual(fence_response.status_code, 201, fence_response.get_json())
+        fence_id = fence_response.get_json()["geofence"]["id"]
+
+        token = "gps-test-token-" + ("x" * 50)
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        with self.conn.cursor() as cur:
+            cur.execute("UPDATE business_devices SET api_token_hash=%s WHERE id=%s",
+                        (token_hash, self.device_a))
+
+        base_time = datetime.now(timezone.utc) - timedelta(minutes=2)
+        headers = {"Authorization": "Bearer " + token}
+        inside = self.client.post(
+            f"/api/business-device-telemetry/{self.device_a}/location",
+            json={"latitude": 0.001, "longitude": 0.001,
+                  "recorded_at": base_time.isoformat()},
+            headers=headers
+        )
+        self.assertEqual(inside.status_code, 201, inside.get_json())
+
+        # Simulate elapsed receiver time without making the test sleep.
+        with self.conn.cursor() as cur:
+            cur.execute("""
+                UPDATE business_device_locations
+                SET received_at = CURRENT_TIMESTAMP - INTERVAL '2 seconds'
+                WHERE business_device_id = %s
+            """, (self.device_a,))
+        outside_time = base_time + timedelta(seconds=10)
+        outside = self.client.post(
+            f"/api/business-device-telemetry/{self.device_a}/location",
+            json={"latitude": 0.02, "longitude": 0.02,
+                  "recorded_at": outside_time.isoformat()},
+            headers=headers
+        )
+        self.assertEqual(outside.status_code, 201, outside.get_json())
+
+        # A late point inside the fence must not rewind the state or emit a false entry.
+        with self.conn.cursor() as cur:
+            cur.execute("""
+                UPDATE business_device_locations
+                SET received_at = CURRENT_TIMESTAMP - INTERVAL '2 seconds'
+                WHERE business_device_id = %s
+            """, (self.device_a,))
+        stale = self.client.post(
+            f"/api/business-device-telemetry/{self.device_a}/location",
+            json={"latitude": 0.001, "longitude": 0.001,
+                  "recorded_at": (base_time + timedelta(seconds=5)).isoformat()},
+            headers=headers
+        )
+        self.assertEqual(stale.status_code, 201, stale.get_json())
+
+        events = self.request_as(1, "get",
+            f"/api/businesses/{self.business_a}/tracking-events")
+        self.assertEqual(events.status_code, 200, events.get_json())
+        transitions = [e["event_type"] for e in events.get_json()["events"]
+                       if e["geofence_id"] == fence_id]
+        self.assertEqual(transitions, ["geofence.exited", "geofence.entered"])
+
+        cross_business = self.request_as(3, "get",
+            f"/api/businesses/{self.business_b}/tracking-events")
+        self.assertEqual(cross_business.status_code, 200)
+        self.assertEqual(cross_business.get_json()["events"], [])
+
+    def test_geofence_permissions_and_validation(self):
+        invalid = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/geofences", {
+                "name": "Too small", "center_latitude": 0, "center_longitude": 0,
+                "radius_m": 5
+            })
+        self.assertEqual(invalid.status_code, 400)
+        forbidden = self.request_as(2, "post",
+            f"/api/businesses/{self.business_a}/geofences", {
+                "name": "Viewer fence", "center_latitude": 0,
+                "center_longitude": 0, "radius_m": 500
+            })
+        self.assertEqual(forbidden.status_code, 403)
+        cross_business = self.request_as(1, "get",
+            f"/api/businesses/{self.business_b}/geofences")
+        self.assertEqual(cross_business.status_code, 404)
+
