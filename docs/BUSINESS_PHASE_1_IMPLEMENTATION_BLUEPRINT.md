@@ -1,9 +1,9 @@
 # BobSave For Business — Phase 1 Implementation Blueprint
 
-**Status:** Approved for implementation planning  
-**Repository:** `BobMurithi/bobsax`  
-**Implementation branch:** `feature/business-operations-phase-1`  
-**Base:** `feature/business-foundation`  
+**Status:** Approved for implementation planning
+**Repository:** `BobMurithi/bobsax`
+**Implementation branch:** `feature/business-operations-phase-1`
+**Base:** `feature/business-foundation`
 **Scope:** Business foundation hardening only. This document does not authorize production deployment, production database migration, merging unrelated pull requests, or destructive changes.
 
 ## 1. Objective
