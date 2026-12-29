@@ -2,13 +2,34 @@ name: Business foundation checks
 
 on:
   pull_request:
-    branches: [main-clean]
+    branches: [main-clean, feature/business-foundation]
   push:
-    branches: [feature/business-foundation]
+    branches: [feature/business-foundation, feature/business-operations-phase-1]
 
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: bobsave_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bobsave_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGDATABASE: bobsave_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGPORT: "5432"
+      BOBSAVE_TEST_DATABASE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,11 +37,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install integration test dependencies
+        run: python -m pip install Flask==3.1.1 psycopg2-binary==2.9.9
       - name: Compile Python modules
-        run: python -m py_compile app.py business.py run_flask.py
+        run: python -m py_compile app.py business.py business_operations.py migrations/runner.py run_flask.py
       - name: Check business dashboard JavaScript syntax
         run: |
           python -c "import re; s=open('Where/business.html', encoding='utf-8').read(); m=re.search(r'<script>(.*?)</script>', s, re.S); assert m, 'business dashboard script not found'; open('/tmp/business-dashboard.js', 'w', encoding='utf-8').write(m.group(1))"
           node --check /tmp/business-dashboard.js
+      - name: Run PostgreSQL business operations integration tests
+        run: python -m unittest discover -s tests -p 'test_business_operations_integration.py' -v
       - name: Check whitespace errors
         run: git diff --check origin/main-clean...HEAD
