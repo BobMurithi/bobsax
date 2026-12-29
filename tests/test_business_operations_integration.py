@@ -560,6 +560,17 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
             })
         self.assertEqual(failed_inspection.status_code, 201, failed_inspection.get_json())
         self.assertTrue(failed_inspection.get_json()["inspection"]["follow_up_required"])
+        viewer_inspections = self.request_as(2, "get",
+            f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_a}/inspections")
+        self.assertEqual(viewer_inspections.status_code, 200)
+        self.assertIsNone(viewer_inspections.get_json()["inspections"][0]["notes"])
+
+        invalid_maintenance = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_a}/maintenance", {
+                "description": "Missing currency", "service_date": today.isoformat(),
+                "currency_code": "KES"
+            })
+        self.assertEqual(invalid_maintenance.status_code, 400)
 
         fuel = self.request_as(1, "post", f"/api/businesses/{self.business_a}/expenses", {
             "vehicle_id": self.vehicle_a, "category": "fuel",
