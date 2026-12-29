@@ -693,6 +693,45 @@ def _evaluate_business_geofences(cur, business_id, device_id, vehicle_id,
                   })))
 
 
+def _evaluate_business_speed_alert(cur, business_id, device_id, vehicle_id,
+                                   location_id, speed_kph, recorded_at):
+    """Create rate-limited overspeed events when the business enables a threshold."""
+    if speed_kph is None:
+        return
+    cur.execute("""
+        SELECT speed_limit_kph, overspeed_cooldown_seconds
+        FROM business_tracking_settings
+        WHERE business_id = %s
+    """, (business_id,))
+    settings = cur.fetchone()
+    if not settings or settings["speed_limit_kph"] is None:
+        return
+    speed_limit = float(settings["speed_limit_kph"])
+    if speed_kph <= speed_limit:
+        return
+    cur.execute("""
+        SELECT occurred_at FROM business_tracking_events
+        WHERE business_id = %s AND business_device_id = %s
+          AND event_type = 'tracking.overspeed'
+        ORDER BY occurred_at DESC, id DESC LIMIT 1
+    """, (business_id, device_id))
+    previous = cur.fetchone()
+    cooldown = int(settings["overspeed_cooldown_seconds"])
+    if previous:
+        elapsed = (recorded_at - previous["occurred_at"]).total_seconds()
+        if elapsed <= 0 or elapsed < cooldown:
+            return
+    cur.execute("""
+        INSERT INTO business_tracking_events
+            (business_id, geofence_id, business_device_id, vehicle_id,
+             event_type, occurred_at, location_id, details)
+        VALUES (%s, NULL, %s, %s, 'tracking.overspeed', %s, %s, %s::jsonb)
+    """, (business_id, device_id, vehicle_id, recorded_at, location_id,
+          json.dumps({"speed_kph": round(float(speed_kph), 2),
+                      "speed_limit_kph": speed_limit,
+                      "cooldown_seconds": cooldown})))
+
+
 def _ensure_schema_for_telemetry():
     global _schema_ready
     if not _schema_ready:
@@ -789,6 +828,10 @@ def ingest_business_location(device_id):
                     _evaluate_business_geofences(
                         cur, device["business_id"], device_id, device.get("vehicle_id"),
                         saved["id"], latitude, longitude, recorded_at
+                    )
+                    _evaluate_business_speed_alert(
+                        cur, device["business_id"], device_id, device.get("vehicle_id"),
+                        saved["id"], speed, recorded_at
                     )
                     cur.execute("""
                         UPDATE business_devices SET updated_at = CURRENT_TIMESTAMP
