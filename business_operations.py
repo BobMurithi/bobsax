@@ -377,6 +377,48 @@ def end_assignment(business_id, assignment_id):
         conn.close()
 
 
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/vehicles/<int:vehicle_id>")
+@_endpoint
+def get_vehicle(business_id, vehicle_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            if not _actor(cur, business_id):
+                return _error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT id, registration_number, make, model, status, created_at, updated_at
+                FROM business_vehicles WHERE business_id=%s AND id=%s
+            """, (business_id, vehicle_id))
+            vehicle = cur.fetchone()
+            return jsonify({"vehicle": vehicle}) if vehicle else _error("Vehicle not found.", 404)
+    finally:
+        conn.close()
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/devices/<int:device_id>")
+@_endpoint
+def get_device(business_id, device_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            if not _actor(cur, business_id):
+                return _error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT d.id, d.device_name, d.imei, d.vehicle_id, d.assigned_member_id,
+                       d.status, d.created_at, d.updated_at, d.token_issued_at,
+                       v.registration_number, u.email AS assigned_email
+                FROM business_devices d
+                LEFT JOIN business_vehicles v ON v.id=d.vehicle_id
+                LEFT JOIN business_members m ON m.id=d.assigned_member_id
+                LEFT JOIN users u ON u.id=m.user_id
+                WHERE d.business_id=%s AND d.id=%s
+            """, (business_id, device_id))
+            device = cur.fetchone()
+            return jsonify({"device": device}) if device else _error("Device not found.", 404)
+    finally:
+        conn.close()
+
 @business_ops_bp.patch("/api/businesses/<int:business_id>/vehicles/<int:vehicle_id>")
 @_endpoint
 def update_vehicle(business_id, vehicle_id):
