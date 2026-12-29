@@ -304,5 +304,61 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
             f"/api/businesses/{self.business_b}/geofences")
         self.assertEqual(cross_business.status_code, 404)
 
+
+    def test_configured_overspeed_events_obey_cooldown(self):
+        settings = self.request_as(1, "patch",
+            f"/api/businesses/{self.business_a}/tracking-settings",
+            {"speed_limit_kph": 80, "overspeed_cooldown_seconds": 300})
+        self.assertEqual(settings.status_code, 200, settings.get_json())
+
+        token = "speed-test-token-" + ("y" * 50)
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        with self.conn.cursor() as cur:
+            cur.execute("UPDATE business_devices SET api_token_hash=%s WHERE id=%s",
+                        (token_hash, self.device_a))
+        base_time = datetime.now(timezone.utc) - timedelta(minutes=10)
+        headers = {"Authorization": "Bearer " + token}
+
+        def send_point(seconds_after):
+            with self.conn.cursor() as cur:
+                cur.execute("""
+                    UPDATE business_device_locations
+                    SET received_at = CURRENT_TIMESTAMP - INTERVAL '2 seconds'
+                    WHERE business_device_id = %s
+                """, (self.device_a,))
+            return self.client.post(
+                f"/api/business-device-telemetry/{self.device_a}/location",
+                json={"latitude": 0, "longitude": 0, "speed_kph": 92,
+                      "recorded_at": (base_time + timedelta(seconds=seconds_after)).isoformat()},
+                headers=headers
+            )
+
+        first = send_point(0)
+        self.assertEqual(first.status_code, 201, first.get_json())
+        suppressed = send_point(120)
+        self.assertEqual(suppressed.status_code, 201, suppressed.get_json())
+        after_cooldown = send_point(301)
+        self.assertEqual(after_cooldown.status_code, 201, after_cooldown.get_json())
+
+        events = self.request_as(1, "get",
+            f"/api/businesses/{self.business_a}/tracking-events")
+        self.assertEqual(events.status_code, 200, events.get_json())
+        overspeed = [e for e in events.get_json()["events"]
+                     if e["event_type"] == "tracking.overspeed"]
+        self.assertEqual(len(overspeed), 2)
+        self.assertTrue(all(e["geofence_id"] is None for e in overspeed))
+
+    def test_tracking_settings_patch_preserves_omitted_values(self):
+        first = self.request_as(1, "patch",
+            f"/api/businesses/{self.business_a}/tracking-settings",
+            {"speed_limit_kph": 90, "overspeed_cooldown_seconds": 600})
+        self.assertEqual(first.status_code, 200)
+        second = self.request_as(1, "patch",
+            f"/api/businesses/{self.business_a}/tracking-settings",
+            {"overspeed_cooldown_seconds": 900})
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(float(second.get_json()["settings"]["speed_limit_kph"]), 90)
+        self.assertEqual(second.get_json()["settings"]["overspeed_cooldown_seconds"], 900)
+
 if __name__ == "__main__":
     unittest.main()
