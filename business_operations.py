@@ -1594,7 +1594,7 @@ def create_vehicle_inspection(business_id, vehicle_id):
                 if not actor:
                     return _error("Business not found or access denied.", 404)
                 if not _vehicle_access(cur, business_id, vehicle_id, actor):
-                    return _error("You do not have permission to inspect this vehicle.", 403)
+                    return _error("Vehicle not found or access denied.", 404)
                 driver_id = None
                 if actor["role"] == "employee":
                     cur.execute("""
