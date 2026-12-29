@@ -620,6 +620,14 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
                     "result": "pass", "checklist": ["Tyres", "Brakes"]
                 })
             self.assertEqual(inspection.status_code, 201, inspection.get_json())
+            fuel_expense = self.request_as(2, "post",
+                f"/api/businesses/{self.business_a}/expenses", {
+                    "vehicle_id": self.vehicle_a, "category": "fuel",
+                    "expense_date": datetime.now(timezone.utc).date().isoformat(),
+                    "amount": "1200", "currency_code": "KES",
+                    "fuel_litres": "8", "fuel_unit_price": "150"
+                })
+            self.assertEqual(fuel_expense.status_code, 201, fuel_expense.get_json())
             denied = self.request_as(2, "post",
                 f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_b}/inspections", {
                     "result": "pass", "checklist": []
