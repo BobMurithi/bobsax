@@ -236,6 +236,12 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
 
         base_time = datetime.now(timezone.utc) - timedelta(minutes=2)
         headers = {"Authorization": "Bearer " + token}
+        with self.conn.cursor() as cur:
+            cur.execute("""
+                UPDATE business_device_locations
+                SET received_at = CURRENT_TIMESTAMP - INTERVAL '2 seconds'
+                WHERE business_device_id = %s
+            """, (self.device_a,))
         inside = self.client.post(
             f"/api/business-device-telemetry/{self.device_a}/location",
             json={"latitude": 0.001, "longitude": 0.001,
