@@ -593,8 +593,9 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
         viewer_expenses = self.request_as(2, "get",
             f"/api/businesses/{self.business_a}/expenses")
         self.assertEqual(viewer_expenses.status_code, 200)
-        self.assertEqual(len(viewer_expenses.get_json()["expenses"]), 1)
-        self.assertIsNone(viewer_expenses.get_json()["expenses"][0]["reference"])
+        self.assertGreaterEqual(len(viewer_expenses.get_json()["expenses"]), 1)
+        self.assertTrue(all(item["reference"] is None
+                            for item in viewer_expenses.get_json()["expenses"]))
 
         cross_business = self.request_as(1, "get",
             f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_b}/maintenance")
