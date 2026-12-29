@@ -1,6 +1,6 @@
 """Business fleet operations endpoints added without changing legacy business routes."""
 import os
-from datetime import date
+from datetime import date, datetime
 from functools import wraps
 from urllib.parse import urlsplit
 
@@ -905,5 +905,460 @@ def update_tracking_settings(business_id):
                        {"speed_limit_kph": float(speed_limit) if speed_limit is not None else None,
                         "overspeed_cooldown_seconds": cooldown})
                 return jsonify({"settings": settings})
+    finally:
+        conn.close()
+
+
+# Dispatch jobs and auditable assignment/status history.
+JOB_PRIORITIES = {"low", "normal", "high", "urgent"}
+JOB_STATUSES = {"draft", "scheduled", "assigned", "accepted", "in_progress", "completed", "cancelled"}
+
+
+def _parse_job_datetime(value, field):
+    if value in (None, ""):
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError(field)
+    if parsed.tzinfo is None:
+        raise ValueError(field)
+    return parsed
+
+
+def _job_can_view(cur, business_id, job_id, actor):
+    if actor["role"] != "employee":
+        return True
+    cur.execute("""
+        SELECT 1
+        FROM business_job_assignments a
+        JOIN business_drivers d ON d.id = a.driver_id
+        WHERE a.business_id = %s AND a.job_id = %s AND a.ended_at IS NULL
+          AND d.member_id = %s
+    """, (business_id, job_id, actor["member_id"]))
+    return cur.fetchone() is not None
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/jobs")
+@_endpoint
+def list_business_jobs(business_id):
+    status = request.args.get("status")
+    if status and status not in JOB_STATUSES:
+        return _error("Invalid job status filter.", 400)
+    try:
+        limit = min(max(int(request.args.get("limit", "50")), 1), 100)
+    except (TypeError, ValueError):
+        return _error("Job limit must be between 1 and 100.", 400)
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            actor = _actor(cur, business_id)
+            if not actor:
+                return _error("Business not found or access denied.", 404)
+            params = [business_id]
+            status_sql = ""
+            if status:
+                status_sql = " AND j.status = %s"
+                params.append(status)
+            employee_sql = ""
+            if actor["role"] == "employee":
+                employee_sql = """
+                    AND EXISTS (
+                        SELECT 1 FROM business_job_assignments mine
+                        JOIN business_drivers md ON md.id = mine.driver_id
+                        WHERE mine.business_id = j.business_id AND mine.job_id = j.id
+                          AND mine.ended_at IS NULL AND md.member_id = %s
+                    )
+                """
+                params.append(actor["member_id"])
+            params.append(limit)
+            cur.execute("""
+                SELECT j.id, j.job_number, j.title, j.priority, j.status,
+                       j.pickup_address, j.destination_address,
+                       j.scheduled_start_at, j.scheduled_end_at,
+                       j.created_at, a.driver_id, d.full_name AS driver_name,
+                       a.vehicle_id, v.registration_number
+                FROM business_jobs j
+                LEFT JOIN business_job_assignments a
+                  ON a.business_id = j.business_id AND a.job_id = j.id AND a.ended_at IS NULL
+                LEFT JOIN business_drivers d ON d.business_id = a.business_id AND d.id = a.driver_id
+                LEFT JOIN business_vehicles v ON v.business_id = a.business_id AND v.id = a.vehicle_id
+                WHERE j.business_id = %s
+            """ + status_sql + employee_sql + """
+                ORDER BY j.scheduled_start_at NULLS LAST, j.created_at DESC, j.id DESC
+                LIMIT %s
+            """, tuple(params))
+            return jsonify({"jobs": cur.fetchall()})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.post("/api/businesses/<int:business_id>/jobs")
+@_endpoint
+def create_business_job(business_id):
+    data = _json_body()
+    allowed = {"title", "description", "customer_name", "customer_phone",
+               "pickup_address", "pickup_latitude", "pickup_longitude",
+               "destination_address", "destination_latitude", "destination_longitude",
+               "scheduled_start_at", "scheduled_end_at", "priority"}
+    if not data or set(data) - allowed:
+        return _error("Provide supported job fields only.", 400)
+    title = str(data.get("title", "")).strip()
+    if not title or len(title) > 160:
+        return _error("Job title is required and must be 160 characters or fewer.", 400)
+    priority = data.get("priority", "normal")
+    if priority not in JOB_PRIORITIES:
+        return _error("Invalid job priority.", 400)
+    values = {}
+    for key, maximum in (("description", 5000), ("customer_name", 160),
+                         ("customer_phone", 40), ("pickup_address", 500),
+                         ("destination_address", 500)):
+        value = str(data.get(key, "")).strip() or None
+        if value and len(value) > maximum:
+            return _error(f"{key} is too long.", 400)
+        values[key] = value
+    for key, low, high in (
+        ("pickup_latitude", -90, 90), ("destination_latitude", -90, 90),
+        ("pickup_longitude", -180, 180), ("destination_longitude", -180, 180)
+    ):
+        value = data.get(key)
+        if value in (None, ""):
+            values[key] = None
+        else:
+            try:
+                values[key] = float(value)
+                if not low <= values[key] <= high:
+                    raise ValueError()
+            except (TypeError, ValueError):
+                return _error(f"{key} is invalid.", 400)
+    try:
+        start_at = _parse_job_datetime(data.get("scheduled_start_at"), "scheduled_start_at")
+        end_at = _parse_job_datetime(data.get("scheduled_end_at"), "scheduled_end_at")
+        if start_at and end_at and end_at < start_at:
+            raise ValueError("scheduled_end_at")
+    except ValueError as exc:
+        return _error(f"{exc.args[0]} must be a valid timezone-aware ISO-8601 timestamp.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id, FLEET_ROLES)
+                if not actor:
+                    return _error("You do not have permission to create dispatch jobs.", 403)
+                cur.execute("SELECT nextval(pg_get_serial_sequence('business_jobs','id')) AS id")
+                job_id = cur.fetchone()["id"]
+                job_number = f"JOB-{job_id:07d}"
+                cur.execute("""
+                    INSERT INTO business_jobs
+                        (id, business_id, job_number, title, description, customer_name,
+                         customer_phone, pickup_address, pickup_latitude, pickup_longitude,
+                         destination_address, destination_latitude, destination_longitude,
+                         scheduled_start_at, scheduled_end_at, priority, created_by)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id, job_number, title, status, priority, created_at
+                """, (job_id, business_id, job_number, title, values["description"],
+                      values["customer_name"], values["customer_phone"], values["pickup_address"],
+                      values["pickup_latitude"], values["pickup_longitude"], values["destination_address"],
+                      values["destination_latitude"], values["destination_longitude"],
+                      start_at, end_at, priority, actor["id"]))
+                job = cur.fetchone()
+                cur.execute("""
+                    INSERT INTO business_job_events
+                        (business_id, job_id, actor_user_id, event_type, to_status, details)
+                    VALUES (%s, %s, %s, 'job.created', 'draft', %s::jsonb)
+                """, (business_id, job_id, actor["id"],
+                      __import__("json").dumps({"job_number": job_number, "title": title})))
+                _audit(cur, business_id, actor["id"], "job.created", "job", job_id,
+                       {"job_number": job_number})
+                return jsonify({"job": job}), 201
+    finally:
+        conn.close()
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/jobs/<int:job_id>")
+@_endpoint
+def get_business_job(business_id, job_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            actor = _actor(cur, business_id)
+            if not actor:
+                return _error("Business not found or access denied.", 404)
+            if not _job_can_view(cur, business_id, job_id, actor):
+                return _error("Job not found or access denied.", 404)
+            cur.execute("""
+                SELECT j.*, a.id AS assignment_id, a.driver_id, d.full_name AS driver_name,
+                       a.vehicle_id, v.registration_number, a.assigned_at, a.ended_at
+                FROM business_jobs j
+                LEFT JOIN business_job_assignments a
+                  ON a.business_id = j.business_id AND a.job_id = j.id AND a.ended_at IS NULL
+                LEFT JOIN business_drivers d ON d.business_id = a.business_id AND d.id = a.driver_id
+                LEFT JOIN business_vehicles v ON v.business_id = a.business_id AND v.id = a.vehicle_id
+                WHERE j.business_id = %s AND j.id = %s
+            """, (business_id, job_id))
+            job = cur.fetchone()
+            if not job:
+                return _error("Job not found.", 404)
+            if actor["role"] not in MANAGEMENT_ROLES and actor["role"] != "fleet_manager":
+                job["customer_phone"] = None
+            cur.execute("""
+                SELECT id, event_type, from_status, to_status, details, created_at, actor_user_id
+                FROM business_job_events
+                WHERE business_id = %s AND job_id = %s
+                ORDER BY created_at DESC, id DESC LIMIT 100
+            """, (business_id, job_id))
+            return jsonify({"job": job, "events": cur.fetchall()})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.patch("/api/businesses/<int:business_id>/jobs/<int:job_id>")
+@_endpoint
+def update_business_job(business_id, job_id):
+    data = _json_body()
+    allowed = {"title", "description", "customer_name", "customer_phone",
+               "pickup_address", "destination_address", "priority",
+               "scheduled_start_at", "scheduled_end_at"}
+    if not data or set(data) - allowed:
+        return _error("Provide supported job fields only.", 400)
+    updates, params, audit_fields = [], [], []
+    for key, maximum in (("title", 160), ("description", 5000), ("customer_name", 160),
+                         ("customer_phone", 40), ("pickup_address", 500),
+                         ("destination_address", 500)):
+        if key not in data:
+            continue
+        value = str(data[key]).strip()
+        if key == "title" and not value:
+            return _error("Job title cannot be blank.", 400)
+        if value and len(value) > maximum:
+            return _error(f"{key} is too long.", 400)
+        updates.append(f"{key} = %s")
+        params.append(value or None)
+        audit_fields.append(key)
+    if "priority" in data:
+        if data["priority"] not in JOB_PRIORITIES:
+            return _error("Invalid job priority.", 400)
+        updates.append("priority = %s")
+        params.append(data["priority"])
+        audit_fields.append("priority")
+    for key in ("scheduled_start_at", "scheduled_end_at"):
+        if key in data:
+            try:
+                value = _parse_job_datetime(data[key], key)
+            except ValueError:
+                return _error(f"{key} must be a valid timezone-aware ISO-8601 timestamp.", 400)
+            updates.append(f"{key} = %s")
+            params.append(value)
+            audit_fields.append(key)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id, FLEET_ROLES)
+                if not actor:
+                    return _error("You do not have permission to edit dispatch jobs.", 403)
+                cur.execute("SELECT status FROM business_jobs WHERE business_id=%s AND id=%s FOR UPDATE",
+                            (business_id, job_id))
+                current = cur.fetchone()
+                if not current:
+                    return _error("Job not found.", 404)
+                if current["status"] not in {"draft", "scheduled"}:
+                    return _error("Only draft or scheduled jobs can be edited.", 409)
+                params.extend([business_id, job_id])
+                cur.execute(f"""
+                    UPDATE business_jobs SET {", ".join(updates)}, updated_at=CURRENT_TIMESTAMP
+                    WHERE business_id=%s AND id=%s
+                    RETURNING id, job_number, title, status, priority, updated_at
+                """, params)
+                job = cur.fetchone()
+                cur.execute("""
+                    INSERT INTO business_job_events
+                        (business_id, job_id, actor_user_id, event_type, from_status, to_status, details)
+                    VALUES (%s, %s, %s, 'job.updated', %s, %s, %s::jsonb)
+                """, (business_id, job_id, actor["id"], current["status"], current["status"],
+                      __import__("json").dumps({"fields": audit_fields})))
+                _audit(cur, business_id, actor["id"], "job.updated", "job", job_id,
+                       {"fields": audit_fields})
+                return jsonify({"job": job})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.post("/api/businesses/<int:business_id>/jobs/<int:job_id>/schedule")
+@_endpoint
+def schedule_business_job(business_id, job_id):
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id, FLEET_ROLES)
+                if not actor:
+                    return _error("You do not have permission to schedule jobs.", 403)
+                cur.execute("SELECT status FROM business_jobs WHERE business_id=%s AND id=%s FOR UPDATE",
+                            (business_id, job_id))
+                job = cur.fetchone()
+                if not job:
+                    return _error("Job not found.", 404)
+                if job["status"] != "draft":
+                    return _error("Only draft jobs can be scheduled.", 409)
+                cur.execute("""
+                    UPDATE business_jobs SET status='scheduled', updated_at=CURRENT_TIMESTAMP
+                    WHERE business_id=%s AND id=%s
+                """, (business_id, job_id))
+                cur.execute("""
+                    INSERT INTO business_job_events
+                        (business_id, job_id, actor_user_id, event_type, from_status, to_status)
+                    VALUES (%s, %s, %s, 'job.scheduled', 'draft', 'scheduled')
+                """, (business_id, job_id, actor["id"]))
+                _audit(cur, business_id, actor["id"], "job.scheduled", "job", job_id)
+                return jsonify({"success": True, "status": "scheduled"})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.post("/api/businesses/<int:business_id>/jobs/<int:job_id>/assign")
+@_endpoint
+def assign_business_job(business_id, job_id):
+    data = _json_body()
+    try:
+        driver_id, vehicle_id = int(data.get("driver_id")), int(data.get("vehicle_id"))
+    except (TypeError, ValueError):
+        return _error("Valid driver_id and vehicle_id are required.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id, FLEET_ROLES)
+                if not actor:
+                    return _error("You do not have permission to assign dispatch jobs.", 403)
+                cur.execute("SELECT status FROM business_jobs WHERE business_id=%s AND id=%s FOR UPDATE",
+                            (business_id, job_id))
+                job = cur.fetchone()
+                if not job:
+                    return _error("Job not found.", 404)
+                if job["status"] not in {"scheduled", "assigned"}:
+                    return _error("Only scheduled or assigned jobs can be assigned.", 409)
+                cur.execute("""
+                    SELECT d.id FROM business_drivers d
+                    JOIN business_vehicles v ON v.business_id=d.business_id
+                    WHERE d.business_id=%s AND d.id=%s AND d.status='active'
+                      AND v.id=%s AND v.status='active'
+                """, (business_id, driver_id, vehicle_id))
+                if not cur.fetchone():
+                    return _error("Select an active driver and vehicle from this company.", 400)
+                cur.execute("""
+                    SELECT id, driver_id, vehicle_id FROM business_job_assignments
+                    WHERE business_id=%s AND job_id=%s AND ended_at IS NULL FOR UPDATE
+                """, (business_id, job_id))
+                previous = cur.fetchone()
+                if previous and previous["driver_id"] == driver_id and previous["vehicle_id"] == vehicle_id:
+                    return jsonify({"success": True, "assignment_id": previous["id"], "status": "assigned"})
+                cur.execute("""
+                    SELECT id FROM business_job_assignments
+                    WHERE business_id=%s AND ended_at IS NULL
+                      AND (driver_id=%s OR vehicle_id=%s) AND job_id<>%s
+                    LIMIT 1
+                """, (business_id, driver_id, vehicle_id, job_id))
+                if cur.fetchone():
+                    return _error("That driver or vehicle already has an active dispatch assignment.", 409)
+                if previous:
+                    cur.execute("""
+                        UPDATE business_job_assignments
+                        SET ended_at=CURRENT_TIMESTAMP, ended_by=%s
+                        WHERE id=%s
+                    """, (actor["id"], previous["id"]))
+                cur.execute("""
+                    INSERT INTO business_job_assignments
+                        (business_id, job_id, driver_id, vehicle_id, assigned_by)
+                    VALUES (%s, %s, %s, %s, %s)
+                    RETURNING id
+                """, (business_id, job_id, driver_id, vehicle_id, actor["id"]))
+                assignment_id = cur.fetchone()["id"]
+                cur.execute("""
+                    UPDATE business_jobs SET status='assigned', updated_at=CURRENT_TIMESTAMP
+                    WHERE business_id=%s AND id=%s
+                """, (business_id, job_id))
+                cur.execute("""
+                    INSERT INTO business_job_events
+                        (business_id, job_id, actor_user_id, event_type, from_status, to_status, details)
+                    VALUES (%s, %s, %s, 'job.assigned', %s, 'assigned', %s::jsonb)
+                """, (business_id, job_id, actor["id"], job["status"],
+                      __import__("json").dumps({"driver_id": driver_id, "vehicle_id": vehicle_id,
+                                                "assignment_id": assignment_id}))
+                _audit(cur, business_id, actor["id"], "job.assigned", "job", job_id,
+                       {"driver_id": driver_id, "vehicle_id": vehicle_id})
+                return jsonify({"success": True, "assignment_id": assignment_id, "status": "assigned"}), 201
+    finally:
+        conn.close()
+
+
+@business_ops_bp.post("/api/businesses/<int:business_id>/jobs/<int:job_id>/status")
+@_endpoint
+def transition_business_job(business_id, job_id):
+    data = _json_body()
+    new_status = data.get("status")
+    if new_status not in JOB_STATUSES:
+        return _error("Invalid job status.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id)
+                if not actor:
+                    return _error("Business not found or access denied.", 404)
+                cur.execute("SELECT status FROM business_jobs WHERE business_id=%s AND id=%s FOR UPDATE",
+                            (business_id, job_id))
+                job = cur.fetchone()
+                if not job:
+                    return _error("Job not found.", 404)
+                current_status = job["status"]
+                allowed = {
+                    "draft": {"cancelled"},
+                    "scheduled": {"cancelled"},
+                    "assigned": {"accepted", "in_progress", "cancelled"},
+                    "accepted": {"in_progress", "cancelled"},
+                    "in_progress": {"completed", "cancelled"},
+                    "completed": set(),
+                    "cancelled": set()
+                }
+                if new_status not in allowed[current_status]:
+                    return _error("That job status transition is not allowed.", 409)
+                if actor["role"] == "employee":
+                    cur.execute("""
+                        SELECT d.id FROM business_job_assignments a
+                        JOIN business_drivers d ON d.id=a.driver_id
+                        WHERE a.business_id=%s AND a.job_id=%s AND a.ended_at IS NULL
+                          AND d.member_id=%s
+                    """, (business_id, job_id, actor["member_id"]))
+                    if not cur.fetchone() or new_status not in {"accepted", "in_progress", "completed"}:
+                        return _error("You can only update jobs assigned to your driver profile.", 403)
+                elif actor["role"] not in FLEET_ROLES:
+                    return _error("You do not have permission to change job status.", 403)
+                reason = str(data.get("reason", "")).strip() or None
+                if new_status == "cancelled" and not reason:
+                    return _error("A cancellation reason is required.", 400)
+                cur.execute("""
+                    UPDATE business_jobs
+                    SET status=%s, updated_at=CURRENT_TIMESTAMP,
+                        completed_at=CASE WHEN %s='completed' THEN CURRENT_TIMESTAMP ELSE completed_at END,
+                        cancelled_at=CASE WHEN %s='cancelled' THEN CURRENT_TIMESTAMP ELSE cancelled_at END,
+                        cancellation_reason=CASE WHEN %s='cancelled' THEN %s ELSE cancellation_reason END
+                    WHERE business_id=%s AND id=%s
+                """, (new_status, new_status, new_status, new_status, reason, business_id, job_id))
+                if new_status in {"completed", "cancelled"}:
+                    cur.execute("""
+                        UPDATE business_job_assignments
+                        SET ended_at=CURRENT_TIMESTAMP, ended_by=%s
+                        WHERE business_id=%s AND job_id=%s AND ended_at IS NULL
+                    """, (actor["id"], business_id, job_id))
+                cur.execute("""
+                    INSERT INTO business_job_events
+                        (business_id, job_id, actor_user_id, event_type, from_status, to_status, details)
+                    VALUES (%s, %s, %s, 'job.status_changed', %s, %s, %s::jsonb)
+                """, (business_id, job_id, actor["id"], current_status, new_status,
+                      __import__("json").dumps({"reason": reason}) if reason else "{}"))
+                _audit(cur, business_id, actor["id"], "job.status_changed", "job", job_id,
+                       {"from": current_status, "to": new_status})
+                return jsonify({"success": True, "status": new_status})
     finally:
         conn.close()
