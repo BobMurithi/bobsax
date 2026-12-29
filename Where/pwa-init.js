@@ -60,7 +60,7 @@
 
   function manualInstructions() {
     const ua = navigator.userAgent || '';
-    if (/iphone|ipad|ipod/i.test(ua)) {
+    if (/iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
       return 'In Safari, tap Share, then choose “Add to Home Screen”.';
     }
     if (/android/i.test(ua)) {
