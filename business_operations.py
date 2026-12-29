@@ -87,6 +87,32 @@ def _json_body():
     return request.get_json(silent=True) or {}
 
 
+@business_ops_bp.get("/api/businesses/<int:business_id>/activity")
+@_endpoint
+def list_business_activity(business_id):
+    try:
+        limit = min(max(int(request.args.get("limit", "50")), 1), 100)
+    except (TypeError, ValueError):
+        return _error("Activity limit must be a number between 1 and 100.", 400)
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            if not _actor(cur, business_id):
+                return _error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT a.id, a.action, a.target_type, a.target_id, a.details,
+                       a.created_at, u.email AS actor_email
+                FROM business_audit_logs a
+                LEFT JOIN users u ON u.id = a.actor_user_id
+                WHERE a.business_id = %s
+                ORDER BY a.created_at DESC, a.id DESC
+                LIMIT %s
+            """, (business_id, limit))
+            return jsonify({"activity": cur.fetchall()})
+    finally:
+        conn.close()
+
+
 @business_ops_bp.get("/api/businesses/<int:business_id>/drivers")
 @_endpoint
 def list_drivers(business_id):
