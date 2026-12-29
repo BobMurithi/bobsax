@@ -1407,7 +1407,7 @@ EXPENSE_CATEGORIES = {"fuel", "tolls_parking", "repairs_maintenance", "insurance
 
 
 def _vehicle_access(cur, business_id, vehicle_id, actor):
-    if actor["role"] in FLEET_ROLES:
+    if actor["role"] in FLEET_ROLES or actor["role"] == "viewer":
         return True
     if actor["role"] != "employee":
         return False
@@ -1504,6 +1504,8 @@ def create_vehicle_maintenance(business_id, vehicle_id):
         next_odometer = _lifecycle_decimal(data.get("next_due_odometer_km"), "next_due_odometer_km", allow_zero=True)
         cost = _lifecycle_decimal(data.get("cost"), "cost")
         currency = _currency_code(data.get("currency_code")) if cost is not None else None
+        if cost is None and data.get("currency_code") not in (None, ""):
+            raise ValueError("currency_code")
         if next_due_date and next_due_date < service_date:
             raise ValueError("next_due_date")
         if next_odometer is not None and odometer is not None and next_odometer < odometer:
