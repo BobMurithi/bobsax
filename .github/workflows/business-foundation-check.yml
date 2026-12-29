@@ -29,6 +29,7 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
       PGPORT: "5432"
+      BOBSAVE_TEST_DATABASE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
