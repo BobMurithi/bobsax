@@ -48,6 +48,8 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
                     ('other@example.test')
             """)
         business.ensure_business_schema()
+        if runner.preflight() != 0:
+            raise RuntimeError("Fresh business schema did not pass migration preflight.")
         runner.apply()
 
         cls.app = Flask(__name__)
