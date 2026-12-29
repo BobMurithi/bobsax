@@ -9,7 +9,7 @@ ALTER TABLE business_vehicles
     ADD CONSTRAINT uq_business_vehicles_business_id_id UNIQUE (business_id, id);
 
 -- Existing device references must remain within the owning business.
-DO $
+DO $$
 BEGIN
     IF EXISTS (
         SELECT 1 FROM business_devices d
@@ -25,7 +25,7 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Cannot migrate: business device is assigned to a member of another business.';
     END IF;
-END $;
+END $$;
 
 ALTER TABLE business_devices
     ADD CONSTRAINT uq_business_devices_business_id_id UNIQUE (business_id, id);
