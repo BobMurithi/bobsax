@@ -2026,9 +2026,9 @@ def update_business_automation_rule(business_id, event_type):
     if "enabled" in data and not isinstance(data["enabled"], bool):
         return _error("enabled must be a boolean.", 400)
     roles = data.get("recipient_roles", DEFAULT_NOTIFICATION_ROLES)
-    if not isinstance(roles, list) or len(set(roles)) != len(roles) or any(
-        role not in NOTIFICATION_ROLES for role in roles
-    ):
+    if not isinstance(roles, list) or any(
+        not isinstance(role, str) or role not in NOTIFICATION_ROLES for role in roles
+    ) or len(set(roles)) != len(roles):
         return _error("recipient_roles must be a unique list of supported business roles.", 400)
     conn = _connect()
     try:
