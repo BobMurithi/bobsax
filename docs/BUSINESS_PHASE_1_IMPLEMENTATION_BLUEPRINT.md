@@ -265,3 +265,18 @@ Phase 1 does not include:
 ## 11. Definition of done
 
 Phase 1 is complete only when the code is reviewed, PostgreSQL migrations and tests pass in a safe environment, cross-company isolation is demonstrated, existing individual flows pass regression tests, and Keycloak-to-BobSave identity mapping is verified against the actual implementation. A successful syntax check alone is not sufficient.
+
+
+## 8.1 Business dashboard integration
+
+The existing `Where/business.html` workspace is retained and extended rather than replaced. The Phase 1 dashboard integration now adds:
+- Driver registration and listing, including licence expiry display where the caller's role permits it.
+- Driver detail editing and active/inactive status controls.
+- Vehicle detail editing and status controls.
+- Device detail editing, status controls, and the existing one-time tracking-key rotation flow.
+- Vehicle/driver assignment creation, assignment history, and ending active assignments.
+- Company-scoped recent activity history.
+- Existing invitation, employee, GPS map, location history, vehicle, and device workflows remain in the same workspace.
+
+The activity endpoint is read-only and scoped to the active business membership. UI changes call the existing Flask session-protected APIs; no new frontend identity mechanism is introduced.
+
