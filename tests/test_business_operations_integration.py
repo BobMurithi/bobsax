@@ -292,6 +292,11 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
         transitions = [e["event_type"] for e in events.get_json()["events"]
                        if e["geofence_id"] == fence_id]
         self.assertEqual(transitions, ["geofence.exited", "geofence.entered"])
+        notifications = self.request_as(1, "get",
+            f"/api/businesses/{self.business_a}/notifications")
+        notified_types = [n["trigger_event_type"] for n in notifications.get_json()["notifications"]]
+        self.assertIn("geofence.entered", notified_types)
+        self.assertIn("geofence.exited", notified_types)
 
         cross_business = self.request_as(3, "get",
             f"/api/businesses/{self.business_b}/tracking-events")
@@ -358,6 +363,11 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
                      if e["event_type"] == "tracking.overspeed"]
         self.assertEqual(len(overspeed), 2)
         self.assertTrue(all(e["geofence_id"] is None for e in overspeed))
+        notifications = self.request_as(1, "get",
+            f"/api/businesses/{self.business_a}/notifications")
+        self.assertEqual(notifications.status_code, 200)
+        self.assertIn("tracking.overspeed",
+                      [n["trigger_event_type"] for n in notifications.get_json()["notifications"]])
 
     def test_tracking_settings_patch_preserves_omitted_values(self):
         first = self.request_as(1, "patch",
@@ -476,6 +486,17 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
                 f"/api/businesses/{self.business_a}/jobs/{job_id}/assign",
                 {"driver_id": driver.get_json()["driver"]["id"], "vehicle_id": self.vehicle_a})
             self.assertEqual(assignment.status_code, 201)
+            driver_notifications = self.request_as(2, "get",
+                f"/api/businesses/{self.business_a}/notifications?unread_only=true")
+            self.assertIn("job.assigned",
+                          [n["trigger_event_type"] for n in driver_notifications.get_json()["notifications"]])
+            driver_notification_id = driver_notifications.get_json()["notifications"][0]["id"]
+            denied_read = self.request_as(1, "post",
+                f"/api/businesses/{self.business_a}/notifications/{driver_notification_id}/read", {})
+            self.assertEqual(denied_read.status_code, 404)
+            marked = self.request_as(2, "post",
+                f"/api/businesses/{self.business_a}/notifications/{driver_notification_id}/read", {})
+            self.assertEqual(marked.status_code, 200)
 
             visible = self.request_as(2, "get", f"/api/businesses/{self.business_a}/jobs")
             self.assertEqual(visible.status_code, 200)
@@ -560,6 +581,10 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
             })
         self.assertEqual(failed_inspection.status_code, 201, failed_inspection.get_json())
         self.assertTrue(failed_inspection.get_json()["inspection"]["follow_up_required"])
+        notifications = self.request_as(1, "get",
+            f"/api/businesses/{self.business_a}/notifications")
+        self.assertIn("vehicle.inspection_failed",
+                      [n["trigger_event_type"] for n in notifications.get_json()["notifications"]])
         viewer_inspections = self.request_as(2, "get",
             f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_a}/inspections")
         self.assertEqual(viewer_inspections.status_code, 200)
@@ -638,6 +663,34 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
             with self.conn.cursor() as cur:
                 cur.execute("UPDATE business_members SET role='viewer' WHERE id=%s",
                             (self.viewer_member,))
+
+
+    def test_notification_rules_are_role_protected_and_configurable(self):
+        rules = self.request_as(1, "get",
+            f"/api/businesses/{self.business_a}/automation-rules")
+        self.assertEqual(rules.status_code, 200)
+        speed_rule = next(r for r in rules.get_json()["rules"]
+                          if r["trigger_event_type"] == "tracking.overspeed")
+        self.assertTrue(speed_rule["enabled"])
+
+        updated = self.request_as(1, "patch",
+            f"/api/businesses/{self.business_a}/automation-rules/tracking.overspeed", {
+                "enabled": False, "recipient_roles": ["owner", "fleet_manager"]
+            })
+        self.assertEqual(updated.status_code, 200, updated.get_json())
+        self.assertFalse(updated.get_json()["rule"]["enabled"])
+
+        invalid = self.request_as(1, "patch",
+            f"/api/businesses/{self.business_a}/automation-rules/job.assigned", {
+                "recipient_roles": ["superuser"]
+            })
+        self.assertEqual(invalid.status_code, 400)
+
+        forbidden = self.request_as(2, "patch",
+            f"/api/businesses/{self.business_a}/automation-rules/job.assigned", {
+                "enabled": False
+            })
+        self.assertEqual(forbidden.status_code, 403)
 
 if __name__ == "__main__":
     unittest.main()
