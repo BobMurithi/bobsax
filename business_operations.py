@@ -97,7 +97,9 @@ def list_drivers(business_id):
             if not actor:
                 return _error("Business not found or access denied.", 404)
             cur.execute("""
-                SELECT d.id, d.full_name, d.phone, d.license_number, d.license_expiry,
+                SELECT d.id, d.full_name, d.phone,
+                       CASE WHEN m.role IN ('owner', 'administrator', 'fleet_manager') THEN d.license_number ELSE NULL END AS license_number,
+                       CASE WHEN m.role IN ('owner', 'administrator', 'fleet_manager') THEN d.license_expiry ELSE NULL END AS license_expiry,
                        d.status, d.member_id, u.email AS member_email,
                        d.created_at, d.updated_at
                 FROM business_drivers d
@@ -171,10 +173,14 @@ def get_driver(business_id, driver_id):
             if not _actor(cur, business_id):
                 return _error("Business not found or access denied.", 404)
             cur.execute("""
-                SELECT id, full_name, phone, license_number, license_expiry,
-                       status, member_id, created_at, updated_at
-                FROM business_drivers WHERE business_id = %s AND id = %s
-            """, (business_id, driver_id))
+                SELECT d.id, d.full_name, d.phone,
+                       CASE WHEN m.role IN ('owner', 'administrator', 'fleet_manager') THEN d.license_number ELSE NULL END AS license_number,
+                       CASE WHEN m.role IN ('owner', 'administrator', 'fleet_manager') THEN d.license_expiry ELSE NULL END AS license_expiry,
+                       d.status, d.member_id, d.created_at, d.updated_at
+                FROM business_drivers d
+                JOIN business_members m ON m.business_id=d.business_id AND m.user_id=%s AND m.status='active'
+                WHERE d.business_id = %s AND d.id = %s
+            """, (session.get("user_id"), business_id, driver_id))
             driver = cur.fetchone()
             return jsonify({"driver": driver}) if driver else _error("Driver not found.", 404)
     finally:
