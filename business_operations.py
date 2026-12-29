@@ -1039,6 +1039,10 @@ def create_business_job(business_id):
                     raise ValueError()
             except (TypeError, ValueError):
                 return _error(f"{key} is invalid.", 400)
+    if (values["pickup_latitude"] is None) != (values["pickup_longitude"] is None):
+        return _error("Pickup latitude and longitude must be provided together.", 400)
+    if (values["destination_latitude"] is None) != (values["destination_longitude"] is None):
+        return _error("Destination latitude and longitude must be provided together.", 400)
     try:
         start_at = _parse_job_datetime(data.get("scheduled_start_at"), "scheduled_start_at")
         end_at = _parse_job_datetime(data.get("scheduled_end_at"), "scheduled_end_at")
@@ -1170,13 +1174,19 @@ def update_business_job(business_id, job_id):
                 actor = _actor(cur, business_id, FLEET_ROLES)
                 if not actor:
                     return _error("You do not have permission to edit dispatch jobs.", 403)
-                cur.execute("SELECT status FROM business_jobs WHERE business_id=%s AND id=%s FOR UPDATE",
+                cur.execute("SELECT status, scheduled_start_at, scheduled_end_at FROM business_jobs WHERE business_id=%s AND id=%s FOR UPDATE",
                             (business_id, job_id))
                 current = cur.fetchone()
                 if not current:
                     return _error("Job not found.", 404)
                 if current["status"] not in {"draft", "scheduled"}:
                     return _error("Only draft or scheduled jobs can be edited.", 409)
+                candidate_start = (_parse_job_datetime(data["scheduled_start_at"], "scheduled_start_at")
+                                   if "scheduled_start_at" in data else current["scheduled_start_at"])
+                candidate_end = (_parse_job_datetime(data["scheduled_end_at"], "scheduled_end_at")
+                                 if "scheduled_end_at" in data else current["scheduled_end_at"])
+                if candidate_start and candidate_end and candidate_end < candidate_start:
+                    return _error("Scheduled end cannot be earlier than scheduled start.", 400)
                 params.extend([business_id, job_id])
                 cur.execute(f"""
                     UPDATE business_jobs SET {", ".join(updates)}, updated_at=CURRENT_TIMESTAMP
