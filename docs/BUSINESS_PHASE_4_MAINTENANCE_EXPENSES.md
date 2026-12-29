@@ -57,7 +57,7 @@ Rules:
 
 ## 5. Authorization and privacy
 
-- Owners, administrators, and fleet managers can create, edit, and review all vehicle lifecycle records.
+- Owners, administrators, and fleet managers can create and review all vehicle lifecycle records. Records are append-only in this phase; corrections are recorded as a new entry rather than rewriting history.
 - Employees may create inspections and fuel/expense records only for vehicles currently assigned to their linked driver profile.
 - Viewers can read summaries but cannot create or edit.
 - Every query and mutation is constrained by business ID.
