@@ -4,7 +4,9 @@ This module deliberately keeps company data separate from individual devices,
 subscriptions, and their existing ownership rules.
 """
 import hashlib
+import json
 import os
+import math
 import re
 import secrets
 import threading
@@ -626,6 +628,110 @@ def add_business_device(business_id):
 
 
 
+def _evaluate_business_geofences(cur, business_id, device_id, vehicle_id,
+                                 location_id, latitude, longitude, recorded_at):
+    """Persist geofence state transitions in the same transaction as the GPS point."""
+    cur.execute("""
+        SELECT id, name, center_latitude, center_longitude, radius_m
+        FROM business_geofences
+        WHERE business_id = %s AND status = 'active'
+        ORDER BY id
+    """, (business_id,))
+    fences = cur.fetchall()
+    earth_radius_m = 6371000.0
+    lat1 = math.radians(latitude)
+    for fence in fences:
+        lat2 = math.radians(float(fence["center_latitude"]))
+        delta_lat = lat2 - lat1
+        delta_lon = math.radians(float(fence["center_longitude"]) - longitude)
+        haversine = (math.sin(delta_lat / 2) ** 2
+                     + math.cos(lat1) * math.cos(lat2) * math.sin(delta_lon / 2) ** 2)
+        distance_m = earth_radius_m * 2 * math.asin(min(1.0, math.sqrt(haversine)))
+        is_inside = distance_m <= int(fence["radius_m"])
+
+        cur.execute("""
+            SELECT is_inside, last_recorded_at
+            FROM business_geofence_device_state
+            WHERE business_id = %s AND geofence_id = %s AND business_device_id = %s
+            FOR UPDATE
+        """, (business_id, fence["id"], device_id))
+        state = cur.fetchone()
+        if state and recorded_at <= state["last_recorded_at"]:
+            # Out-of-order/replayed GPS points must not rewind the current state.
+            continue
+
+        previous_inside = bool(state["is_inside"]) if state else False
+        if state:
+            cur.execute("""
+                UPDATE business_geofence_device_state
+                SET is_inside = %s, last_recorded_at = %s, last_location_id = %s,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE business_id = %s AND geofence_id = %s AND business_device_id = %s
+            """, (is_inside, recorded_at, location_id, business_id, fence["id"], device_id))
+        else:
+            cur.execute("""
+                INSERT INTO business_geofence_device_state
+                    (business_id, geofence_id, business_device_id, is_inside,
+                     last_recorded_at, last_location_id)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """, (business_id, fence["id"], device_id, is_inside, recorded_at, location_id))
+
+        if previous_inside != is_inside:
+            event_type = "geofence.entered" if is_inside else "geofence.exited"
+            cur.execute("""
+                INSERT INTO business_tracking_events
+                    (business_id, geofence_id, business_device_id, vehicle_id,
+                     event_type, occurred_at, location_id, details)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+            """, (business_id, fence["id"], device_id, vehicle_id, event_type,
+                  recorded_at, location_id, json.dumps({
+                      "geofence_name": fence["name"],
+                      "radius_m": int(fence["radius_m"]),
+                      "distance_from_center_m": round(distance_m, 2),
+                      "latitude": latitude,
+                      "longitude": longitude
+                  })))
+
+
+def _evaluate_business_speed_alert(cur, business_id, device_id, vehicle_id,
+                                   location_id, speed_kph, recorded_at):
+    """Create rate-limited overspeed events when the business enables a threshold."""
+    if speed_kph is None:
+        return
+    cur.execute("""
+        SELECT speed_limit_kph, overspeed_cooldown_seconds
+        FROM business_tracking_settings
+        WHERE business_id = %s
+    """, (business_id,))
+    settings = cur.fetchone()
+    if not settings or settings["speed_limit_kph"] is None:
+        return
+    speed_limit = float(settings["speed_limit_kph"])
+    if speed_kph <= speed_limit:
+        return
+    cur.execute("""
+        SELECT occurred_at FROM business_tracking_events
+        WHERE business_id = %s AND business_device_id = %s
+          AND event_type = 'tracking.overspeed'
+        ORDER BY occurred_at DESC, id DESC LIMIT 1
+    """, (business_id, device_id))
+    previous = cur.fetchone()
+    cooldown = int(settings["overspeed_cooldown_seconds"])
+    if previous:
+        elapsed = (recorded_at - previous["occurred_at"]).total_seconds()
+        if elapsed <= 0 or elapsed < cooldown:
+            return
+    cur.execute("""
+        INSERT INTO business_tracking_events
+            (business_id, geofence_id, business_device_id, vehicle_id,
+             event_type, occurred_at, location_id, details)
+        VALUES (%s, NULL, %s, %s, 'tracking.overspeed', %s, %s, %s::jsonb)
+    """, (business_id, device_id, vehicle_id, recorded_at, location_id,
+          json.dumps({"speed_kph": round(float(speed_kph), 2),
+                      "speed_limit_kph": speed_limit,
+                      "cooldown_seconds": cooldown})))
+
+
 def _ensure_schema_for_telemetry():
     global _schema_ready
     if not _schema_ready:
@@ -692,7 +798,7 @@ def ingest_business_location(device_id):
             with conn:
                 with conn.cursor(cursor_factory=RealDictCursor) as cur:
                     cur.execute("""
-                        SELECT d.id, d.business_id
+                        SELECT d.id, d.business_id, d.vehicle_id
                         FROM business_devices d
                         JOIN business_accounts b ON b.id = d.business_id
                         WHERE d.id = %s AND d.api_token_hash = %s
@@ -719,6 +825,14 @@ def ingest_business_location(device_id):
                     """, (device_id, latitude, longitude, source, recorded_at,
                           accuracy, speed, heading))
                     saved = cur.fetchone()
+                    _evaluate_business_geofences(
+                        cur, device["business_id"], device_id, device.get("vehicle_id"),
+                        saved["id"], latitude, longitude, recorded_at
+                    )
+                    _evaluate_business_speed_alert(
+                        cur, device["business_id"], device_id, device.get("vehicle_id"),
+                        saved["id"], speed, recorded_at
+                    )
                     cur.execute("""
                         UPDATE business_devices SET updated_at = CURRENT_TIMESTAMP
                         WHERE id = %s

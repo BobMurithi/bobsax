@@ -2,9 +2,9 @@ name: Business foundation checks
 
 on:
   pull_request:
-    branches: [main-clean, feature/business-foundation]
+    branches: [main-clean, feature/business-foundation, feature/business-operations-phase-1]
   push:
-    branches: [feature/business-foundation, feature/business-operations-phase-1]
+    branches: [feature/business-foundation, feature/business-operations-phase-1, feature/business-gps-phase-2]
 
 jobs:
   syntax:
