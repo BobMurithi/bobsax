@@ -2,7 +2,7 @@ name: Business foundation checks
 
 on:
   pull_request:
-    branches: [main-clean, feature/business-foundation, feature/business-operations-phase-1, feature/business-gps-phase-2, feature/business-dispatch-phase-3]
+    branches: [main-clean, feature/business-foundation, feature/business-operations-phase-1, feature/business-gps-phase-2, feature/business-dispatch-phase-3, feature/business-maintenance-phase-4, feature/business-automation-phase-5]
   push:
     branches: [feature/business-foundation, feature/business-operations-phase-1, feature/business-gps-phase-2, feature/business-dispatch-phase-3, feature/business-maintenance-phase-4]
 
@@ -40,7 +40,7 @@ jobs:
       - name: Install integration test dependencies
         run: python -m pip install Flask==3.1.1 psycopg2-binary==2.9.9
       - name: Compile Python modules
-        run: python -m py_compile app.py business.py business_operations.py migrations/runner.py run_flask.py
+        run: python -m py_compile app.py business.py business_operations.py business_automation.py migrations/runner.py run_flask.py
       - name: Check business dashboard JavaScript syntax
         run: |
           python -c "import re; s=open('Where/business.html', encoding='utf-8').read(); m=re.search(r'<script>(.*?)</script>', s, re.S); assert m, 'business dashboard script not found'; open('/tmp/business-dashboard.js', 'w', encoding='utf-8').write(m.group(1))"
