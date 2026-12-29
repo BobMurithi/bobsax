@@ -18,6 +18,8 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, session, url_for
 
+from business_automation import emit_business_event
+
 business_bp = Blueprint("business", __name__)
 ROLES = {"administrator", "fleet_manager", "employee", "viewer"}
 _schema_ready = False
@@ -683,6 +685,7 @@ def _evaluate_business_geofences(cur, business_id, device_id, vehicle_id,
                     (business_id, geofence_id, business_device_id, vehicle_id,
                      event_type, occurred_at, location_id, details)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                RETURNING id
             """, (business_id, fence["id"], device_id, vehicle_id, event_type,
                   recorded_at, location_id, json.dumps({
                       "geofence_name": fence["name"],
@@ -691,6 +694,11 @@ def _evaluate_business_geofences(cur, business_id, device_id, vehicle_id,
                       "latitude": latitude,
                       "longitude": longitude
                   })))
+            event_id = cur.fetchone()["id"]
+            emit_business_event(cur, business_id, event_type,
+                                "Geofence entered" if is_inside else "Geofence exited",
+                                f"A business device {'entered' if is_inside else 'exited'} {fence['name']}.",
+                                "geofence", fence["id"], f"tracking-event:{event_id}")
 
 
 def _evaluate_business_speed_alert(cur, business_id, device_id, vehicle_id,
@@ -726,10 +734,15 @@ def _evaluate_business_speed_alert(cur, business_id, device_id, vehicle_id,
             (business_id, geofence_id, business_device_id, vehicle_id,
              event_type, occurred_at, location_id, details)
         VALUES (%s, NULL, %s, %s, 'tracking.overspeed', %s, %s, %s::jsonb)
+        RETURNING id
     """, (business_id, device_id, vehicle_id, recorded_at, location_id,
           json.dumps({"speed_kph": round(float(speed_kph), 2),
                       "speed_limit_kph": speed_limit,
                       "cooldown_seconds": cooldown})))
+    event_id = cur.fetchone()["id"]
+    emit_business_event(cur, business_id, "tracking.overspeed",
+                        "Overspeed event", "A business device exceeded the configured speed limit.",
+                        "device", device_id, f"tracking-event:{event_id}")
 
 
 def _ensure_schema_for_telemetry():
