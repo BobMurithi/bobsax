@@ -817,7 +817,7 @@ def list_tracking_events(business_id):
                 JOIN business_devices d ON d.id = e.business_device_id
                 LEFT JOIN business_vehicles v ON v.id = e.vehicle_id
                 WHERE e.business_id = %s
-                  AND (%s IS NULL OR e.id < %s)
+                  AND (%s::bigint IS NULL OR e.id < %s)
                 ORDER BY e.id DESC
                 LIMIT %s
             """, (business_id, before_id, before_id, limit))
