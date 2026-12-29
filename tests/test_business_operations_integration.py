@@ -103,6 +103,11 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
                 UPDATE business_vehicles SET status = 'active'
                 WHERE business_id = %s
             """, (self.business_a,))
+            cur.execute("""
+                UPDATE business_job_assignments
+                SET ended_at = CURRENT_TIMESTAMP
+                WHERE business_id = %s AND ended_at IS NULL
+            """, (self.business_a,))
 
     def request_as(self, user_id, method, path, json=None):
         with self.client.session_transaction() as sess:
@@ -365,6 +370,160 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
         self.assertEqual(second.status_code, 200)
         self.assertEqual(float(second.get_json()["settings"]["speed_limit_kph"]), 90)
         self.assertEqual(second.get_json()["settings"]["overspeed_cooldown_seconds"], 900)
+
+
+    def test_dispatch_job_lifecycle_and_assignment_history(self):
+        created = self.request_as(1, "post", f"/api/businesses/{self.business_a}/jobs", {
+            "title": "Deliver equipment", "customer_name": "Test Customer",
+            "customer_phone": "+254700000000", "pickup_address": "Depot",
+            "destination_address": "Customer site", "priority": "high",
+            "scheduled_start_at": (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+        })
+        self.assertEqual(created.status_code, 201, created.get_json())
+        job = created.get_json()["job"]
+        self.assertEqual(job["status"], "draft")
+        self.assertTrue(job["job_number"].startswith("JOB-"))
+        job_id = job["id"]
+
+        scheduled = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs/{job_id}/schedule")
+        self.assertEqual(scheduled.status_code, 200, scheduled.get_json())
+
+        driver = self.request_as(1, "post", f"/api/businesses/{self.business_a}/drivers",
+                                  {"full_name": "Dispatch Driver"})
+        self.assertEqual(driver.status_code, 201)
+        assignment = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs/{job_id}/assign",
+            {"driver_id": driver.get_json()["driver"]["id"], "vehicle_id": self.vehicle_a})
+        self.assertEqual(assignment.status_code, 201, assignment.get_json())
+
+        accepted = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs/{job_id}/status", {"status": "accepted"})
+        self.assertEqual(accepted.status_code, 200)
+        started = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs/{job_id}/status", {"status": "in_progress"})
+        self.assertEqual(started.status_code, 200)
+        completed = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs/{job_id}/status", {"status": "completed"})
+        self.assertEqual(completed.status_code, 200)
+
+        detail = self.request_as(1, "get",
+            f"/api/businesses/{self.business_a}/jobs/{job_id}")
+        self.assertEqual(detail.status_code, 200, detail.get_json())
+        self.assertEqual(detail.get_json()["job"]["status"], "completed")
+        self.assertEqual(detail.get_json()["job"]["driver_name"], "Dispatch Driver")
+        event_types = [e["event_type"] for e in detail.get_json()["events"]]
+        self.assertIn("job.created", event_types)
+        self.assertIn("job.assigned", event_types)
+        self.assertIn("job.status_changed", event_types)
+        with self.conn.cursor() as cur:
+            cur.execute("""
+                SELECT COUNT(*) FROM business_job_assignments
+                WHERE business_id=%s AND job_id=%s AND ended_at IS NULL
+            """, (self.business_a, job_id))
+            self.assertEqual(cur.fetchone()[0], 0)
+
+    def test_dispatch_job_assignment_conflict_and_cross_business_isolation(self):
+        def create_scheduled_job(title):
+            response = self.request_as(1, "post",
+                f"/api/businesses/{self.business_a}/jobs", {"title": title})
+            self.assertEqual(response.status_code, 201, response.get_json())
+            job_id = response.get_json()["job"]["id"]
+            scheduled = self.request_as(1, "post",
+                f"/api/businesses/{self.business_a}/jobs/{job_id}/schedule")
+            self.assertEqual(scheduled.status_code, 200)
+            return job_id
+
+        first_job = create_scheduled_job("First delivery")
+        second_job = create_scheduled_job("Second delivery")
+        driver = self.request_as(1, "post", f"/api/businesses/{self.business_a}/drivers",
+                                  {"full_name": "Shared Vehicle Driver"})
+        driver_id = driver.get_json()["driver"]["id"]
+        first_assignment = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs/{first_job}/assign",
+            {"driver_id": driver_id, "vehicle_id": self.vehicle_a})
+        self.assertEqual(first_assignment.status_code, 201)
+        conflict = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs/{second_job}/assign",
+            {"driver_id": driver_id, "vehicle_id": self.vehicle_a})
+        self.assertEqual(conflict.status_code, 409)
+
+        other_job = self.request_as(3, "post", f"/api/businesses/{self.business_b}/jobs",
+                                    {"title": "Beta delivery"})
+        self.assertEqual(other_job.status_code, 201)
+        denied = self.request_as(1, "get",
+            f"/api/businesses/{self.business_b}/jobs/{other_job.get_json()['job']['id']}")
+        self.assertEqual(denied.status_code, 404)
+
+    def test_employee_can_only_access_and_accept_assigned_jobs(self):
+        with self.conn.cursor() as cur:
+            cur.execute("UPDATE business_members SET role='employee' WHERE id=%s",
+                        (self.viewer_member,))
+        try:
+            driver = self.request_as(1, "post", f"/api/businesses/{self.business_a}/drivers",
+                {"full_name": "Linked Driver", "member_id": self.viewer_member})
+            self.assertEqual(driver.status_code, 201, driver.get_json())
+            assigned_job = self.request_as(1, "post",
+                f"/api/businesses/{self.business_a}/jobs", {"title": "Assigned employee job"})
+            unassigned_job = self.request_as(1, "post",
+                f"/api/businesses/{self.business_a}/jobs", {"title": "Unassigned job"})
+            self.assertEqual(assigned_job.status_code, 201)
+            self.assertEqual(unassigned_job.status_code, 201)
+            job_id = assigned_job.get_json()["job"]["id"]
+            self.request_as(1, "post",
+                f"/api/businesses/{self.business_a}/jobs/{job_id}/schedule")
+            assignment = self.request_as(1, "post",
+                f"/api/businesses/{self.business_a}/jobs/{job_id}/assign",
+                {"driver_id": driver.get_json()["driver"]["id"], "vehicle_id": self.vehicle_a})
+            self.assertEqual(assignment.status_code, 201)
+
+            visible = self.request_as(2, "get", f"/api/businesses/{self.business_a}/jobs")
+            self.assertEqual(visible.status_code, 200)
+            self.assertEqual([j["id"] for j in visible.get_json()["jobs"]], [job_id])
+            denied = self.request_as(2, "get",
+                f"/api/businesses/{self.business_a}/jobs/{unassigned_job.get_json()['job']['id']}")
+            self.assertEqual(denied.status_code, 404)
+            accepted = self.request_as(2, "post",
+                f"/api/businesses/{self.business_a}/jobs/{job_id}/status", {"status": "accepted"})
+            self.assertEqual(accepted.status_code, 200, accepted.get_json())
+            started = self.request_as(2, "post",
+                f"/api/businesses/{self.business_a}/jobs/{job_id}/status", {"status": "in_progress"})
+            self.assertEqual(started.status_code, 200, started.get_json())
+            completed = self.request_as(2, "post",
+                f"/api/businesses/{self.business_a}/jobs/{job_id}/status", {"status": "completed"})
+            self.assertEqual(completed.status_code, 200, completed.get_json())
+            historical = self.request_as(2, "get",
+                f"/api/businesses/{self.business_a}/jobs/{job_id}")
+            self.assertEqual(historical.status_code, 200, historical.get_json())
+            self.assertEqual(len(historical.get_json()["assignment_history"]), 1)
+            self.assertIsNotNone(historical.get_json()["assignment_history"][0]["ended_at"])
+        finally:
+            with self.conn.cursor() as cur:
+                cur.execute("UPDATE business_members SET role='viewer' WHERE id=%s",
+                            (self.viewer_member,))
+
+
+    def test_dispatch_job_rejects_invalid_schedule_and_partial_coordinates(self):
+        partial_location = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs", {
+                "title": "Bad location", "pickup_latitude": -1.2
+            })
+        self.assertEqual(partial_location.status_code, 400)
+
+        start = datetime.now(timezone.utc) + timedelta(hours=2)
+        end = start + timedelta(hours=1)
+        created = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs", {
+                "title": "Schedule validation", "scheduled_start_at": start.isoformat(),
+                "scheduled_end_at": end.isoformat()
+            })
+        self.assertEqual(created.status_code, 201)
+        job_id = created.get_json()["job"]["id"]
+        invalid_update = self.request_as(1, "patch",
+            f"/api/businesses/{self.business_a}/jobs/{job_id}", {
+                "scheduled_end_at": (start - timedelta(minutes=1)).isoformat()
+            })
+        self.assertEqual(invalid_update.status_code, 400)
 
 if __name__ == "__main__":
     unittest.main()
