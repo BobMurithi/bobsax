@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 import psycopg2
 from flask import Blueprint, current_app, jsonify, request, session
+from business_automation import emit_business_event
 from psycopg2.extras import RealDictCursor
 
 business_ops_bp = Blueprint("business_ops", __name__)
@@ -1322,6 +1323,14 @@ def assign_business_job(business_id, job_id):
                 """, (business_id, job_id, actor["id"], job["status"],
                       __import__("json").dumps({"driver_id": driver_id, "vehicle_id": vehicle_id,
                                                 "assignment_id": assignment_id})))
+                cur.execute("SELECT member_id FROM business_drivers WHERE business_id=%s AND id=%s",
+                            (business_id, driver_id))
+                assigned_driver = cur.fetchone()
+                driver_recipients = [assigned_driver["member_id"]] if assigned_driver and assigned_driver["member_id"] else []
+                emit_business_event(cur, business_id, "job.assigned", "Job assigned",
+                                    f"Job {job_id} has been assigned to a driver and vehicle.",
+                                    "job", job_id, f"job-assignment:{assignment_id}",
+                                    recipient_member_ids=driver_recipients)
                 _audit(cur, business_id, actor["id"], "job.assigned", "job", job_id,
                        {"driver_id": driver_id, "vehicle_id": vehicle_id})
                 return jsonify({"success": True, "assignment_id": assignment_id, "status": "assigned"}), 201
@@ -1392,8 +1401,13 @@ def transition_business_job(business_id, job_id):
                     INSERT INTO business_job_events
                         (business_id, job_id, actor_user_id, event_type, from_status, to_status, details)
                     VALUES (%s, %s, %s, 'job.status_changed', %s, %s, %s::jsonb)
+                    RETURNING id
                 """, (business_id, job_id, actor["id"], current_status, new_status,
                       __import__("json").dumps({"reason": reason}) if reason else "{}"))
+                job_event_id = cur.fetchone()["id"]
+                emit_business_event(cur, business_id, "job.status_changed", "Job status changed",
+                                    f"Job {job_id} moved from {current_status} to {new_status}.",
+                                    "job", job_id, f"job-status:{job_event_id}")
                 _audit(cur, business_id, actor["id"], "job.status_changed", "job", job_id,
                        {"from": current_status, "to": new_status})
                 return jsonify({"success": True, "status": new_status})
@@ -1629,6 +1643,11 @@ def create_vehicle_inspection(business_id, vehicle_id):
                 """, (business_id, vehicle_id, driver_id, inspected_at, odometer, result,
                       __import__("json").dumps(checklist), notes, result == "fail", actor["id"]))
                 record = cur.fetchone()
+                if result == "fail":
+                    emit_business_event(cur, business_id, "vehicle.inspection_failed",
+                                        "Vehicle inspection failed",
+                                        "A vehicle inspection failed and requires manager follow-up.",
+                                        "inspection", record["id"], f"inspection:{record['id']}")
                 _audit(cur, business_id, actor["id"], "vehicle.inspection_created",
                        "inspection", record["id"], {"vehicle_id": vehicle_id, "result": result})
                 return jsonify({"inspection": record}), 201
