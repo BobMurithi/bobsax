@@ -1407,6 +1407,10 @@ EXPENSE_CATEGORIES = {"fuel", "tolls_parking", "repairs_maintenance", "insurance
 
 
 def _vehicle_access(cur, business_id, vehicle_id, actor):
+    cur.execute("SELECT id FROM business_vehicles WHERE business_id=%s AND id=%s",
+                (business_id, vehicle_id))
+    if not cur.fetchone():
+        return False
     if actor["role"] in FLEET_ROLES or actor["role"] == "viewer":
         return True
     if actor["role"] != "employee":
