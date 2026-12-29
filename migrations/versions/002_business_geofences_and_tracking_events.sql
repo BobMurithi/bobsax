@@ -1,9 +1,6 @@
 -- Additive Phase 2 business geofence and tracking-event schema.
 -- Requires Phase 1 composite business/device keys and existing telemetry tables.
 
-ALTER TABLE business_devices
-    ADD CONSTRAINT uq_business_devices_business_device_id UNIQUE (business_id, id);
-
 ALTER TABLE business_device_locations
     ADD CONSTRAINT uq_business_device_locations_device_location UNIQUE (business_device_id, id);
 
