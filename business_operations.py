@@ -267,6 +267,12 @@ def set_driver_status(business_id, driver_id):
                 actor = _actor(cur, business_id, FLEET_ROLES)
                 if not actor:
                     return _error("You do not have permission to manage drivers.", 403)
+                cur.execute("""
+                    SELECT id FROM business_drivers
+                    WHERE business_id=%s AND id=%s FOR UPDATE
+                """, (business_id, driver_id))
+                if not cur.fetchone():
+                    return _error("Driver not found.", 404)
                 if status != "active":
                     cur.execute("""
                         SELECT id FROM business_vehicle_assignments
@@ -329,6 +335,7 @@ def create_assignment(business_id):
                     JOIN business_drivers d ON d.business_id=v.business_id
                     WHERE v.business_id=%s AND v.id=%s AND d.id=%s
                       AND v.status='active' AND d.status='active'
+                    FOR UPDATE OF v, d
                 """, (business_id, vehicle_id, driver_id))
                 if not cur.fetchone():
                     return _error("Active vehicle and driver must both belong to this company.", 400)
@@ -481,6 +488,19 @@ def set_vehicle_status(business_id, vehicle_id):
                 actor = _actor(cur, business_id, FLEET_ROLES)
                 if not actor:
                     return _error("You do not have permission to manage fleet vehicles.", 403)
+                cur.execute("""
+                    SELECT id FROM business_vehicles
+                    WHERE business_id=%s AND id=%s FOR UPDATE
+                """, (business_id, vehicle_id))
+                if not cur.fetchone():
+                    return _error("Vehicle not found.", 404)
+                if status != "active":
+                    cur.execute("""
+                        SELECT id FROM business_vehicle_assignments
+                        WHERE business_id=%s AND vehicle_id=%s AND ended_at IS NULL
+                    """, (business_id, vehicle_id))
+                    if cur.fetchone():
+                        return _error("End the vehicle's active driver assignment before changing its status.", 409)
                 cur.execute("""
                     UPDATE business_vehicles SET status=%s, updated_at=CURRENT_TIMESTAMP
                     WHERE business_id=%s AND id=%s RETURNING id, status
