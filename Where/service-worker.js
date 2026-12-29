@@ -17,7 +17,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
       keys
-        .filter((key) => key.startsWith('bobsave-pwa-') && key !== CACHE_NAME)
+        .filter((key) => (key.startsWith('bobsave-pwa-') && key !== CACHE_NAME) || key === 'safeguard-v1')
         .map((key) => caches.delete(key))
     ))
   );
