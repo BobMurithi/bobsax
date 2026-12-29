@@ -525,5 +525,119 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
             })
         self.assertEqual(invalid_update.status_code, 400)
 
+
+    def test_vehicle_maintenance_inspection_and_expense_records(self):
+        today = datetime.now(timezone.utc).date()
+        due_date = today + timedelta(days=20)
+        maintenance = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_a}/maintenance", {
+                "service_category": "scheduled_service",
+                "description": "Routine 10,000 km service",
+                "service_provider": "Local workshop",
+                "service_date": today.isoformat(),
+                "odometer_km": 5000,
+                "next_due_date": due_date.isoformat(),
+                "next_due_odometer_km": 10000,
+                "cost": "2500.00", "currency_code": "KES"
+            })
+        self.assertEqual(maintenance.status_code, 201, maintenance.get_json())
+
+        viewer_history = self.request_as(2, "get",
+            f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_a}/maintenance")
+        self.assertEqual(viewer_history.status_code, 200)
+        self.assertEqual(len(viewer_history.get_json()["maintenance"]), 1)
+
+        summary = self.request_as(1, "get",
+            f"/api/businesses/{self.business_a}/vehicle-lifecycle-summary")
+        self.assertEqual(summary.status_code, 200, summary.get_json())
+        self.assertEqual(summary.get_json()["maintenance_due"][0]["due_status"], "due_soon")
+
+        failed_inspection = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_a}/inspections", {
+                "result": "fail", "odometer_km": 5100,
+                "checklist": ["Tyres", "Brakes", "Lights"],
+                "notes": "Brake pads need replacement"
+            })
+        self.assertEqual(failed_inspection.status_code, 201, failed_inspection.get_json())
+        self.assertTrue(failed_inspection.get_json()["inspection"]["follow_up_required"])
+        viewer_inspections = self.request_as(2, "get",
+            f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_a}/inspections")
+        self.assertEqual(viewer_inspections.status_code, 200)
+        self.assertIsNone(viewer_inspections.get_json()["inspections"][0]["notes"])
+
+        invalid_maintenance = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_a}/maintenance", {
+                "description": "Missing currency", "service_date": today.isoformat(),
+                "currency_code": "KES"
+            })
+        self.assertEqual(invalid_maintenance.status_code, 400)
+
+        fuel = self.request_as(1, "post", f"/api/businesses/{self.business_a}/expenses", {
+            "vehicle_id": self.vehicle_a, "category": "fuel",
+            "expense_date": today.isoformat(), "vendor": "Fuel station",
+            "amount": "3000.00", "currency_code": "KES",
+            "fuel_litres": "20", "fuel_unit_price": "150",
+            "odometer_km": "5100", "reference": "FUEL-001"
+        })
+        self.assertEqual(fuel.status_code, 201, fuel.get_json())
+        self.assertEqual(fuel.get_json()["expense"]["category"], "fuel")
+
+        invalid_nonfuel = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/expenses", {
+                "vehicle_id": self.vehicle_a, "category": "tolls_parking",
+                "expense_date": today.isoformat(), "amount": "100",
+                "currency_code": "KES", "fuel_litres": "1", "fuel_unit_price": "100"
+            })
+        self.assertEqual(invalid_nonfuel.status_code, 400)
+
+        viewer_expenses = self.request_as(2, "get",
+            f"/api/businesses/{self.business_a}/expenses")
+        self.assertEqual(viewer_expenses.status_code, 200)
+        self.assertGreaterEqual(len(viewer_expenses.get_json()["expenses"]), 1)
+        self.assertTrue(all(item["reference"] is None
+                            for item in viewer_expenses.get_json()["expenses"]))
+
+        cross_business = self.request_as(1, "get",
+            f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_b}/maintenance")
+        self.assertEqual(cross_business.status_code, 404)
+
+    def test_employee_can_record_inspection_for_assigned_vehicle_only(self):
+        with self.conn.cursor() as cur:
+            cur.execute("UPDATE business_members SET role='employee' WHERE id=%s",
+                        (self.viewer_member,))
+        try:
+            driver = self.request_as(1, "post", f"/api/businesses/{self.business_a}/drivers",
+                {"full_name": "Inspection Driver", "member_id": self.viewer_member})
+            self.assertEqual(driver.status_code, 201)
+            driver_id = driver.get_json()["driver"]["id"]
+            with self.conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO business_vehicle_assignments
+                        (business_id, vehicle_id, driver_id, assigned_by)
+                    VALUES (%s, %s, %s, 1)
+                """, (self.business_a, self.vehicle_a, driver_id))
+            inspection = self.request_as(2, "post",
+                f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_a}/inspections", {
+                    "result": "pass", "checklist": ["Tyres", "Brakes"]
+                })
+            self.assertEqual(inspection.status_code, 201, inspection.get_json())
+            fuel_expense = self.request_as(2, "post",
+                f"/api/businesses/{self.business_a}/expenses", {
+                    "vehicle_id": self.vehicle_a, "category": "fuel",
+                    "expense_date": datetime.now(timezone.utc).date().isoformat(),
+                    "amount": "1200", "currency_code": "KES",
+                    "fuel_litres": "8", "fuel_unit_price": "150"
+                })
+            self.assertEqual(fuel_expense.status_code, 201, fuel_expense.get_json())
+            denied = self.request_as(2, "post",
+                f"/api/businesses/{self.business_a}/vehicles/{self.vehicle_b}/inspections", {
+                    "result": "pass", "checklist": []
+                })
+            self.assertEqual(denied.status_code, 404)
+        finally:
+            with self.conn.cursor() as cur:
+                cur.execute("UPDATE business_members SET role='viewer' WHERE id=%s",
+                            (self.viewer_member,))
+
 if __name__ == "__main__":
     unittest.main()
