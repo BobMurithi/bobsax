@@ -491,5 +491,28 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
                 cur.execute("UPDATE business_members SET role='viewer' WHERE id=%s",
                             (self.viewer_member,))
 
+
+    def test_dispatch_job_rejects_invalid_schedule_and_partial_coordinates(self):
+        partial_location = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs", {
+                "title": "Bad location", "pickup_latitude": -1.2
+            })
+        self.assertEqual(partial_location.status_code, 400)
+
+        start = datetime.now(timezone.utc) + timedelta(hours=2)
+        end = start + timedelta(hours=1)
+        created = self.request_as(1, "post",
+            f"/api/businesses/{self.business_a}/jobs", {
+                "title": "Schedule validation", "scheduled_start_at": start.isoformat(),
+                "scheduled_end_at": end.isoformat()
+            })
+        self.assertEqual(created.status_code, 201)
+        job_id = created.get_json()["job"]["id"]
+        invalid_update = self.request_as(1, "patch",
+            f"/api/businesses/{self.business_a}/jobs/{job_id}", {
+                "scheduled_end_at": (start - timedelta(minutes=1)).isoformat()
+            })
+        self.assertEqual(invalid_update.status_code, 400)
+
 if __name__ == "__main__":
     unittest.main()
