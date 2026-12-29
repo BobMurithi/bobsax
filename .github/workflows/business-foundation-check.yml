@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main-clean, feature/business-foundation, feature/business-operations-phase-1, feature/business-gps-phase-2, feature/business-dispatch-phase-3, feature/business-maintenance-phase-4, feature/business-automation-phase-5]
   push:
-    branches: [feature/business-foundation, feature/business-operations-phase-1, feature/business-gps-phase-2, feature/business-dispatch-phase-3, feature/business-maintenance-phase-4]
+    branches: [feature/business-foundation, feature/business-operations-phase-1, feature/business-gps-phase-2, feature/business-dispatch-phase-3, feature/business-maintenance-phase-4, feature/business-automation-phase-5]
 
 jobs:
   syntax:
