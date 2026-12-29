@@ -1561,7 +1561,11 @@ def list_vehicle_inspections(business_id, vehicle_id):
                 WHERE i.business_id=%s AND i.vehicle_id=%s
                 ORDER BY i.inspected_at DESC, i.id DESC LIMIT 100
             """, (business_id, vehicle_id))
-            return jsonify({"inspections": cur.fetchall()})
+            inspections = cur.fetchall()
+            if actor["role"] == "viewer":
+                for item in inspections:
+                    item["notes"] = None
+            return jsonify({"inspections": inspections})
     finally:
         conn.close()
 
@@ -1813,6 +1817,9 @@ def get_vehicle_lifecycle_summary(business_id):
                 ORDER BY i.inspected_at DESC, i.id DESC LIMIT %s
             """, (business_id, limit))
             followups = cur.fetchall()
+            if actor["role"] == "viewer":
+                for item in followups:
+                    item["notes"] = None
             return jsonify({"maintenance_due": due, "inspection_followups": followups})
     finally:
         conn.close()
