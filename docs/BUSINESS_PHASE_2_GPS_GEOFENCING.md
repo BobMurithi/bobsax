@@ -51,9 +51,13 @@ Required properties:
 
 ### 2.3 Event centre
 
-Provide a company-authorized, bounded, paginated event history. The business dashboard will gain a geofence management section and a recent tracking-events section while preserving existing employee, vehicle, device, map, and history sections.
+Provide a company-authorized, bounded, paginated event history. The business dashboard gains geofence management, configurable overspeed rules, map overlays, and a recent tracking-events section while preserving existing employee, vehicle, device, map, and history sections.
 
-### 2.4 Notifications and automation
+### 2.4 Overspeed events
+
+Use the existing optional GPS `speed_kph` field. Companies may configure a speed threshold (10–250 km/h); a blank threshold disables overspeed events. When reported speed exceeds the threshold, persist a `tracking.overspeed` event. Apply a company-configurable cooldown (60–3600 seconds, default 300) per device to avoid event spam. This is an event record only; it does not automatically message drivers or authorities.
+
+### 2.5 Notifications and automation
 
 First persist and expose reliable events. Then connect them to BobSave's existing notification/automation mechanisms after confirming those mechanisms and delivery preferences in the repository. Do not introduce a second messaging engine or silently send SMS/email. Notification delivery must be opt-in/configurable and auditable.
 
@@ -68,7 +72,7 @@ First persist and expose reliable events. Then connect them to BobSave's existin
 - Individual-user tracking changes.
 - Fleetbase runtime dependency or stack migration.
 
-Overspeed/idle alerts will be a separately reviewed extension after we confirm the meaning and quality of the existing speed telemetry and define company-configurable thresholds.
+Idle alerts remain deferred because the current telemetry does not provide a verified ignition state or a background scheduler. Overspeed events are now supported from the existing speed telemetry with an explicit company-configured threshold and cooldown.
 
 ## 5. Data and migration design
 
