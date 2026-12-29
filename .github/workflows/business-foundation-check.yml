@@ -49,7 +49,7 @@ jobs:
         run: |
           node --check Where/pwa-init.js
           node --check Where/service-worker.js
-          python -c "import json,pathlib; m=json.load(open('manifest.json', encoding='utf-8')); assert m['name'] == 'BobSave Beta'; [(_ for _ in ()).throw(AssertionError(icon['src'])) for icon in m['icons'] if not pathlib.Path(icon['src'].lstrip('/')).exists()]"
+          python -c "import json,pathlib; m=json.load(open('manifest.json', encoding='utf-8')); assert m['name'] == 'BobSave Beta'; assert all((pathlib.Path('Where') / icon['src'].lstrip('/')).is_file() for icon in m['icons'])"
       - name: Run PostgreSQL business operations integration tests
         run: python -m unittest discover -s tests -p 'test_business_operations_integration.py' -v
       - name: Check whitespace errors
