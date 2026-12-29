@@ -826,4 +826,3 @@ def list_tracking_events(business_id):
             return jsonify({"events": events, "next_before_id": next_before_id})
     finally:
         conn.close()
-
