@@ -279,4 +279,3 @@ The existing `Where/business.html` workspace is retained and extended rather tha
 - Existing invitation, employee, GPS map, location history, vehicle, and device workflows remain in the same workspace.
 
 The activity endpoint is read-only and scoped to the active business membership. UI changes call the existing Flask session-protected APIs; no new frontend identity mechanism is introduced.
-
