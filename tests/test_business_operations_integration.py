@@ -486,6 +486,17 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
             accepted = self.request_as(2, "post",
                 f"/api/businesses/{self.business_a}/jobs/{job_id}/status", {"status": "accepted"})
             self.assertEqual(accepted.status_code, 200, accepted.get_json())
+            started = self.request_as(2, "post",
+                f"/api/businesses/{self.business_a}/jobs/{job_id}/status", {"status": "in_progress"})
+            self.assertEqual(started.status_code, 200, started.get_json())
+            completed = self.request_as(2, "post",
+                f"/api/businesses/{self.business_a}/jobs/{job_id}/status", {"status": "completed"})
+            self.assertEqual(completed.status_code, 200, completed.get_json())
+            historical = self.request_as(2, "get",
+                f"/api/businesses/{self.business_a}/jobs/{job_id}")
+            self.assertEqual(historical.status_code, 200, historical.get_json())
+            self.assertEqual(len(historical.get_json()["assignment_history"]), 1)
+            self.assertIsNotNone(historical.get_json()["assignment_history"][0]["ended_at"])
         finally:
             with self.conn.cursor() as cur:
                 cur.execute("UPDATE business_members SET role='viewer' WHERE id=%s",
