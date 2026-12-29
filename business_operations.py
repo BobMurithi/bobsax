@@ -813,7 +813,7 @@ def list_tracking_events(business_id):
                        e.business_device_id AS device_id, d.device_name,
                        e.vehicle_id, v.registration_number
                 FROM business_tracking_events e
-                JOIN business_geofences g ON g.id = e.geofence_id
+                LEFT JOIN business_geofences g ON g.id = e.geofence_id
                 JOIN business_devices d ON d.id = e.business_device_id
                 LEFT JOIN business_vehicles v ON v.id = e.vehicle_id
                 WHERE e.business_id = %s
@@ -824,5 +824,76 @@ def list_tracking_events(business_id):
             events = cur.fetchall()
             next_before_id = events[-1]["id"] if len(events) == limit else None
             return jsonify({"events": events, "next_before_id": next_before_id})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.get("/api/businesses/<int:business_id>/tracking-settings")
+@_endpoint
+def get_tracking_settings(business_id):
+    conn = _connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            if not _actor(cur, business_id):
+                return _error("Business not found or access denied.", 404)
+            cur.execute("""
+                SELECT speed_limit_kph, overspeed_cooldown_seconds, updated_at
+                FROM business_tracking_settings WHERE business_id = %s
+            """, (business_id,))
+            settings = cur.fetchone()
+            if not settings:
+                settings = {"speed_limit_kph": None, "overspeed_cooldown_seconds": 300,
+                            "updated_at": None}
+            return jsonify({"settings": settings})
+    finally:
+        conn.close()
+
+
+@business_ops_bp.patch("/api/businesses/<int:business_id>/tracking-settings")
+@_endpoint
+def update_tracking_settings(business_id):
+    data = _json_body()
+    if not data or set(data) - {"speed_limit_kph", "overspeed_cooldown_seconds"}:
+        return _error("Provide supported tracking settings.", 400)
+    speed_limit = None
+    cooldown = 300
+    if "speed_limit_kph" in data and data["speed_limit_kph"] not in (None, ""):
+        try:
+            speed_limit = float(data["speed_limit_kph"])
+            if not 10 <= speed_limit <= 250:
+                raise ValueError()
+        except (TypeError, ValueError):
+            return _error("Speed limit must be between 10 and 250 km/h, or blank to disable.", 400)
+    if "overspeed_cooldown_seconds" in data:
+        try:
+            cooldown = int(data["overspeed_cooldown_seconds"])
+            if not 60 <= cooldown <= 3600:
+                raise ValueError()
+        except (TypeError, ValueError):
+            return _error("Overspeed cooldown must be between 60 and 3600 seconds.", 400)
+    conn = _connect()
+    try:
+        with conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                actor = _actor(cur, business_id, FLEET_ROLES)
+                if not actor:
+                    return _error("You do not have permission to manage tracking settings.", 403)
+                cur.execute("""
+                    INSERT INTO business_tracking_settings
+                        (business_id, speed_limit_kph, overspeed_cooldown_seconds, updated_by)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (business_id) DO UPDATE SET
+                        speed_limit_kph = EXCLUDED.speed_limit_kph,
+                        overspeed_cooldown_seconds = EXCLUDED.overspeed_cooldown_seconds,
+                        updated_by = EXCLUDED.updated_by,
+                        updated_at = CURRENT_TIMESTAMP
+                    RETURNING speed_limit_kph, overspeed_cooldown_seconds, updated_at
+                """, (business_id, speed_limit, cooldown, actor["id"]))
+                settings = cur.fetchone()
+                _audit(cur, business_id, actor["id"], "tracking.settings_updated",
+                       "tracking_settings", business_id,
+                       {"speed_limit_kph": float(speed_limit) if speed_limit is not None else None,
+                        "overspeed_cooldown_seconds": cooldown})
+                return jsonify({"settings": settings})
     finally:
         conn.close()
