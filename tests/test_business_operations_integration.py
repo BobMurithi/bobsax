@@ -87,6 +87,18 @@ class BusinessOperationsIntegrationTests(unittest.TestCase):
         if getattr(cls, "conn", None):
             cls.conn.close()
 
+    def setUp(self):
+        with self.conn.cursor() as cur:
+            cur.execute("""
+                UPDATE business_vehicle_assignments
+                SET ended_at = CURRENT_TIMESTAMP
+                WHERE business_id = %s AND ended_at IS NULL
+            """, (self.business_a,))
+            cur.execute("""
+                UPDATE business_vehicles SET status = 'active'
+                WHERE business_id = %s
+            """, (self.business_a,))
+
     def request_as(self, user_id, method, path, json=None):
         with self.client.session_transaction() as sess:
             sess["user_id"] = user_id
