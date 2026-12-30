@@ -178,7 +178,8 @@
                 radial-gradient(700px 420px at 70% 20%, rgba(13,132,147,.22) 0%, transparent 72%),
                 linear-gradient(180deg, #02090c 0%, #041317 100%);
         }
-        .m-hero-inner { max-width: 760px; margin: 0 auto; }
+        .m-hero-inner { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: center; }
+        .m-hero-copy { min-width: 0; }
         .m-hero h1 {
             color: #f7fcfc; font-size: clamp(40px, 11vw, 62px); line-height: .98; letter-spacing: -.045em; font-weight: 800;
             margin: 0 0 22px;
@@ -199,8 +200,8 @@
             color: #f5fbfc; background: rgba(2,16,20,.38); border: 1.5px solid rgba(51,228,239,.86);
         }
         .m-hero-art {
-            display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0;
-            object-fit: contain;
+            display: block; width: 100%; max-width: 100%; height: auto; margin: 0;
+            object-fit: contain; justify-self: end;
         }
 
         /* Mobile journey */
@@ -329,6 +330,10 @@
             .features-grid, .pricing-grid, .safety-tips, .blog-posts { grid-template-columns: minmax(0, 1fr); }
             .cta-section { margin: 30px 12px; }
         }
+        @media (max-width: 700px) {
+            .m-hero-inner { grid-template-columns: 1fr; }
+            .m-hero-art { max-width: 520px; margin: 10px auto 0; justify-self: center; }
+        }
         @media (max-width: 440px) {
             .m-actions { flex-direction: column; align-items: stretch; }
             .m-btn { width: 100%; }
@@ -415,11 +420,13 @@
         <main id="main-content">
             <section class="m-hero" aria-labelledby="m-hero-title">
                 <div class="m-hero-inner">
-                    <h1 id="m-hero-title">Your Devices.<br>Your Security.<br><span>Your Control.</span></h1>
-                    <p>From tracking your phone to managing your business and fleet &mdash; all in one powerful platform.</p>
-                    <div class="m-actions">
-                        <a href="/signup" class="m-btn m-btn-primary">Protect a Device <span aria-hidden="true">&rarr;</span></a>
-                        <a href="/for-business" class="m-btn m-btn-outline">Explore Business</a>
+                    <div class="m-hero-copy">
+                        <h1 id="m-hero-title">Your Devices.<br>Your Security.<br><span>Your Control.</span></h1>
+                        <p>From tracking your phone to managing your business and fleet &mdash; all in one powerful platform.</p>
+                        <div class="m-actions">
+                            <a href="/signup" class="m-btn m-btn-primary">Protect a Device <span aria-hidden="true">&rarr;</span></a>
+                            <a href="/for-business" class="m-btn m-btn-outline">Explore Business</a>
+                        </div>
                     </div>
                     <img class="m-hero-art" src="/Where/bobsave-hero-visual.webp" width="657" height="565"
                          alt="BobSave dashboard artwork showing device tracking, business and fleet management." loading="eager" decoding="async">
