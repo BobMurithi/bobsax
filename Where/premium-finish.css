@@ -1035,7 +1035,7 @@ body.bs-landing .bs-journey-inner {
 }
 body.bs-landing .bs-journey-heading {
   max-width: 1080px;
-  margin: 0 auto clamp(22px, 2.5vw, 36px);
+  margin: 0 auto clamp(28px, 3vw, 42px);
   text-align: center;
 }
 body.bs-landing .bs-journey-kicker {
@@ -1258,7 +1258,7 @@ body.bs-landing .bs-feature-label {
 /* ---------- Join band (concept footer) ---------- */
 body.bs-landing .bs-join-band {
   position: relative;
-  margin-top: clamp(18px, 2.2vw, 30px);
+  margin-top: clamp(12px, 1.6vw, 24px);
   padding: 0 0 clamp(6px, 1vw, 14px);
   overflow: hidden;
   background:
