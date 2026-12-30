@@ -34,3 +34,18 @@ The initial GitHub Actions checks passed on candidate commit `42f823d921e12a3f49
 The audit document `docs/BETA_READINESS_INTEGRATION_AND_UI_UX_AUDIT.md` records the wider integration graph, page inventory, security checks, beta gates and remaining manual verification.
 
 Review PR #11 before merging. CI success is not production approval.
+
+
+## Additional source-review findings — 30 December 2026
+
+### Authentication integration requires explicit reconciliation
+The candidate's business endpoints currently authenticate by reading Flask `session['user_id']`; the business workspace entry route redirects to `/signin`. The candidate source inspected in this pass did not expose an explicit Keycloak/OIDC callback, token-validation, or identity-mapping implementation. The owner has previously stated Keycloak was implemented, so this is not a claim that the deployed identity layer is absent; it is a requirement to identify where the Keycloak-to-Flask-session bridge lives and verify it end to end before beta. Do not add a second login implementation or bypass the existing identity provider.
+
+### Invitation delivery
+Invitation creation stores a SHA-256 token hash and returns a one-time invitation URL for the administrator to share. The code explicitly reports that email delivery is not configured. The invitation flow is therefore a manual-share beta workflow, not an email notification feature. Confirm this is acceptable for the beta and ensure the token is only shown once, expires, and cannot be reused after acceptance/revocation.
+
+### Migration adoption
+The migration documentation correctly warns that there is no baseline migration for existing BobSave databases and that the business foundation may have been created by the lazy schema initializer. The migration runner refuses to infer a baseline and checks existing schema/relationships. A separate staging adoption procedure is a release blocker for any database that already contains business data. Do not run the migration runner against production.
+
+### CI whitespace correction
+The business CI initially failed only at `git diff --check` because the audit document contained trailing spaces on the metadata lines. The SQL integration tests, Python compilation, PWA syntax checks and other preceding checks completed successfully in that run. The trailing spaces were removed; the latest candidate commit has new CI runs in progress. The terminal validation workflow passed on the same preceding candidate revision.
