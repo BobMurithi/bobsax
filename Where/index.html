@@ -67,18 +67,23 @@
 
         /* ========== DESKTOP REFERENCE POSTER ========== */
         .bs-desktop-poster {
-            display: block;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
             position: relative;
-            width: min(100%, 1400px);
+            width: 100%;
             margin: 0 auto;
             background: #02090c;
+            min-height: 100vh;
         }
         .bs-poster-frame {
             position: relative;
-            width: 100%;
+            width: min(100vw, calc(100vh * 1157 / 1360), 1400px);
             aspect-ratio: 1157 / 1360;
+            max-height: 100vh;
             overflow: hidden;
             background: #02090c;
+            margin: 0 auto;
         }
         .bs-poster-image {
             display: block;
