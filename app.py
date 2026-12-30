@@ -193,6 +193,39 @@ def service_worker():
 def pwa_init():
     return send_file('Where/pwa-init.js', mimetype='application/javascript')
 
+# Owner-only entry point for the separately hosted persistent terminal.
+@app.route('/terminal')
+def terminal_page():
+    login_response = page_login_required()
+    if login_response:
+        return login_response
+
+    current_user = get_session_user()
+    if not current_user or not current_user.get('is_admin'):
+        abort(403)
+
+    terminal_url = os.getenv('BOBSAVE_TERMINAL_URL', '').strip()
+    if terminal_url:
+        from urllib.parse import urlparse
+        try:
+            parsed = urlparse(terminal_url)
+            if (
+                parsed.scheme != 'https'
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.port not in (None, 443)
+                or parsed.path not in ('', '/')
+                or parsed.query
+                or parsed.fragment
+            ):
+                terminal_url = ''
+        except ValueError:
+            terminal_url = ''
+
+    return render_template('terminal.html', terminal_url=terminal_url)
+
+
 @app.route('/chatbot-widget.js')
 def chatbot_widget():
     return send_file('Where/chatbot-widget.js', mimetype='application/javascript')
