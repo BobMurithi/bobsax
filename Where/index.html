@@ -3,965 +3,566 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <!-- Primary SEO Meta Tags -->
-    <title>BobSave | Personal Device Tracking & Business Fleet Management</title>
-    <meta name="title" content="BobSave - Real-Time Device Tracking & Security Platform | Track Lost Devices">
-    <meta name="description" content="Track supported personal devices, securely organise important device information, and grow into fleet and business management with BobSave.">
-    <meta name="keywords" content="device tracking, GPS tracker, find my phone, IMEI lookup, device locator, stolen phone tracker, IP geolocation, real-time tracking, lost device finder, phone security, device monitoring, global device tracker">
+    <title>BobSave - Track What Matters | GPS Device Tracking Platform</title>
+    <meta name="description" content="BobSave helps you track, secure and manage the devices you care about. Real-time GPS tracking, device management, and location history for your personal and business devices.">
+    <meta name="keywords" content="GPS tracking, device tracking, phone tracker, location tracking, fleet management, BobSave, Kenya">
     <meta name="author" content="BobSave">
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-    <meta name="googlebot" content="index, follow">
-    <meta name="bingbot" content="index, follow">
+    <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://bobsave.co.ke/">
-    
-    <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://bobsave.co.ke/">
-    <meta property="og:title" content="BobSave - Real-Time Device Tracking & Security Platform">
-    <meta property="og:description" content="Track and locate your devices in real-time. Monitor via IP geolocation, IMEI lookup, and GPS. Get instant alerts to find lost or stolen devices.">
-    <meta property="og:image" content="https://bobsave.co.ke/og-image.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
+    <meta property="og:title" content="BobSave - Track What Matters">
+    <meta property="og:description" content="Real-time GPS tracking and device management for your personal and business devices. Track phones, tablets, and more with BobSave.">
+    <meta property="og:image" content="https://bobsave.co.ke/logo.png">
     <meta property="og:site_name" content="BobSave">
-    <meta property="og:locale" content="en_US">
-    
-    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:url" content="https://bobsave.co.ke/">
-    <meta name="twitter:title" content="BobSave - Real-Time Device Tracking & Security Platform">
-    <meta name="twitter:description" content="Track and locate your devices in real-time. Monitor via IP geolocation, IMEI lookup, and GPS. Find lost or stolen devices instantly.">
-    <meta name="twitter:image" content="https://bobsave.co.ke/og-image.png">
-    
-    <!-- Additional SEO Meta Tags -->
-    <meta name="theme-color" content="#0ea5e9">
-    <meta name="msapplication-TileColor" content="#0ea5e9">
-    <meta name="application-name" content="BobSave">
-    <meta name="format-detection" content="telephone=yes">
-    <meta name="rating" content="General">
-    <meta name="revisit-after" content="7 days">
-    
-    <!-- PWA Meta Tags -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="BobSave">
-    <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/logo-small.png">
-    
-    <!-- JSON-LD Structured Data -->
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "BobSave",
-        "alternateName": ["Safeguard Tech", "BobSave Device Tracker"],
-        "url": "https://bobsave.co.ke/",
-        "description": "Real-time device tracking and security platform for monitoring and locating lost or stolen devices.",
-        "potentialAction": {
-            "@type": "SearchAction",
-            "target": "https://bobsave.co.ke/devices?search={search_term_string}",
-            "query-input": "required name=search_term_string"
-        }
-    }
-    </script>
+    <meta name="twitter:title" content="BobSave - Track What Matters">
+    <meta name="twitter:description" content="Real-time GPS tracking and device management for your personal and business devices.">
+    <meta name="twitter:image" content="https://bobsave.co.ke/logo.png">
+    <link rel="icon" type="image/png" href="/logo.png">
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "BobSave",
-        "applicationCategory": "SecurityApplication",
-        "operatingSystem": "Web, iOS, Android",
-        "offers": {
-            "@type": "AggregateOffer",
-            "lowPrice": "0",
-            "highPrice": "5000",
-            "priceCurrency": "KES",
-            "offerCount": "4"
-        },
-        "aggregateRating": {
-            "@type": "AggregateRating",
-            "ratingValue": "4.8",
-            "ratingCount": "1250",
-            "bestRating": "5",
-            "worstRating": "1"
-        },
-        "description": "Track and locate your devices in real-time with IP geolocation, IMEI lookup, and GPS tracking.",
-        "featureList": ["Real-time GPS Tracking", "IMEI Lookup", "IP Geolocation", "Route Planning", "Device History", "Multi-device Support"]
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web, Android",
+        "description": "GPS device tracking and management platform. Track, secure and manage your personal and business devices in real-time.",
+        "url": "https://bobsave.co.ke",
+        "offers": [
+            { "@type": "Offer", "name": "Starter", "price": "0", "priceCurrency": "KES", "description": "Up to 3 devices, 24-hour location history" },
+            { "@type": "Offer", "name": "Personal", "price": "300", "priceCurrency": "KES", "description": "Up to 10 devices, 30-day location history" },
+            { "@type": "Offer", "name": "Pro", "price": "1000", "priceCurrency": "KES", "description": "Unlimited devices, 1-year location history" }
+        ],
+        "publisher": { "@type": "Organization", "name": "BobSave", "url": "https://bobsave.co.ke" }
     }
     </script>
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "BobSave",
-        "url": "https://bobsave.co.ke/",
-        "logo": "https://bobsave.co.ke/logo.png",
-        "description": "Leading global device tracking and security platform",
-        "foundingDate": "2024",
-        "areaServed": "Worldwide",
-        "sameAs": [],
-        "contactPoint": {
-            "@type": "ContactPoint",
-            "contactType": "customer service",
-            "availableLanguage": ["English", "Swahili"]
-        }
-    }
-    </script>
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "How does BobSave track devices?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "BobSave uses IP geolocation, IMEI lookup, and GPS tracking to locate devices in real-time. Simply add your device with its IP address or IMEI number, and our platform will show you its location on an interactive map."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What are the subscription plans?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "BobSave offers Free (1 device), Gold (KSh 500/mo - 10 devices), Diamond (KSh 1,500/mo - 25 devices), Platinum (KSh 5,000/mo - 50 devices), and Enterprise (custom pricing - unlimited devices) plans."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How much does IMEI lookup cost?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "IMEI lookup is available on a credit-based system. First lookup is FREE, then you can purchase credit packs: Starter (5 lookups for KSh 150), Standard (10 lookups for KSh 280), or Pro (20 lookups for KSh 500)."
-                }
-            }
-        ]
-    }
-    </script>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/logo-small.png">
+    <meta name="theme-color" content="#061214">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BobSave">
+    <meta name="mobile-web-app-capable" content="yes">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #0F2027 0%, #203A43 50%, #2C5364 100%);
+            background: #02090c;
             color: #e0e0e0;
             line-height: 1.6;
+            overflow-x: hidden;
+        }
+        img { max-width: 100%; height: auto; }
+        a { color: inherit; }
+
+        /* Skip link */
+        .skip-link {
+            position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; z-index: 10000;
+        }
+        .skip-link:focus {
+            position: fixed; left: 16px; top: 16px; width: auto; height: auto; padding: 12px 18px;
+            background: #20e7f1; color: #021317; border-radius: 8px; font-weight: 700;
         }
 
-        header {
-            background: rgba(15, 32, 39, 0.95);
-            padding: 20px 0;
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            border-bottom: 2px solid #0ea5e9;
-            box-shadow: 0 4px 20px rgba(14, 165, 233, 0.3);
-        }
-
-        nav {
-            max-width: 1200px;
+        /* ========== DESKTOP REFERENCE POSTER ========== */
+        .bs-desktop-poster {
+            display: block;
+            position: relative;
+            width: min(100%, 1400px);
             margin: 0 auto;
-            padding: 0 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            background: #02090c;
         }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-decoration: none;
-        }
-        
-        .logo img {
-            height: 48px;
-            width: auto;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #0f2027 0%, #1a3a4a 100%);
-            padding: 6px;
-            box-shadow: 0 2px 12px rgba(14, 165, 233, 0.4);
-        }
-        
-        .logo span {
-            font-size: 24px;
-            font-weight: bold;
-            background: linear-gradient(135deg, #0ea5e9, #3b82f6);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 30px;
-            list-style: none;
-        }
-
-        .nav-links a {
-            color: #e0e0e0;
-            text-decoration: none;
-            transition: color 0.3s;
-            font-weight: 500;
-        }
-
-        .nav-links a:hover {
-            color: #0ea5e9;
-        }
-
-        .auth-buttons {
-            display: flex;
-            gap: 15px;
-        }
-
-        .btn {
-            padding: 10px 20px;
-            border-radius: 5px;
-            text-decoration: none;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s;
-            border: none;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #0ea5e9, #3b82f6);
-            color: #000;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(14, 165, 233, 0.4);
-        }
-
-        .btn-secondary {
-            background: rgba(14, 165, 233, 0.1);
-            color: #0ea5e9;
-            border: 2px solid #0ea5e9;
-        }
-
-        .btn-secondary:hover {
-            background: rgba(14, 165, 233, 0.2);
-        }
-
-        .hero {
-            max-width: 1200px;
-            margin: 80px auto 0;
-            padding: 60px 20px;
-            text-align: center;
+        .bs-poster-frame {
             position: relative;
-            overflow: hidden;
-        }
-
-        .hero::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -50%;
-            width: 800px;
-            height: 800px;
-            background: radial-gradient(circle, rgba(14, 165, 233, 0.15), transparent);
-            border-radius: 50%;
-            animation: float 6s ease-in-out infinite;
-        }
-
-        @keyframes float {
-            0%, 100% { transform: translate(0, 0); }
-            50% { transform: translate(30px, -30px); }
-        }
-
-        .hero-content {
-            position: relative;
-            z-index: 1;
-        }
-
-        .hero h1 {
-            font-size: 48px;
-            margin-bottom: 20px;
-            background: linear-gradient(135deg, #0ea5e9, #22c55e);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            animation: slideDown 0.8s ease-out;
-        }
-
-        @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .hero p {
-            font-size: 18px;
-            color: #b0b0b0;
-            margin-bottom: 40px;
-            max-width: 600px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-
-        .hero-buttons {
-            display: flex;
-            gap: 20px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        .section {
-            max-width: 1200px;
-            margin: 60px auto;
-            padding: 60px 20px;
-            border-radius: 15px;
-            background: rgba(15, 32, 39, 0.7);
-            border: 1px solid rgba(14, 165, 233, 0.2);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        }
-
-        .section h2 {
-            font-size: 36px;
-            margin-bottom: 30px;
-            color: #0ea5e9;
-            text-align: center;
-        }
-
-        .section h3 {
-            font-size: 24px;
-            margin-top: 25px;
-            margin-bottom: 15px;
-            color: #22c55e;
-        }
-
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 30px;
-            margin-top: 40px;
-        }
-
-        .feature-card {
-            background: rgba(14, 165, 233, 0.05);
-            padding: 25px;
-            border-radius: 10px;
-            border: 1px solid rgba(14, 165, 233, 0.2);
-            transition: all 0.3s;
-            text-align: center;
-        }
-
-        .feature-card:hover {
-            background: rgba(14, 165, 233, 0.1);
-            border-color: #0ea5e9;
-            transform: translateY(-5px);
-        }
-
-        .feature-card h4 {
-            color: #22c55e;
-            margin-bottom: 10px;
-            font-size: 18px;
-        }
-
-        .feature-card p {
-            color: #a0a0a0;
-            font-size: 14px;
-            line-height: 1.5;
-        }
-
-        .pricing-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 30px;
-            margin-top: 40px;
-        }
-
-        .pricing-card {
-            background: rgba(14, 165, 233, 0.08);
-            padding: 35px;
-            border-radius: 10px;
-            border: 2px solid rgba(14, 165, 233, 0.2);
-            transition: all 0.3s;
-            position: relative;
-            text-align: center;
-        }
-
-        .pricing-card:hover {
-            border-color: #0ea5e9;
-            background: rgba(14, 165, 233, 0.12);
-            transform: translateY(-10px);
-        }
-
-        .pricing-card h4 {
-            color: #22c55e;
-            font-size: 22px;
-            margin-bottom: 15px;
-        }
-
-        .price {
-            font-size: 36px;
-            color: #0ea5e9;
-            font-weight: bold;
-            margin: 15px 0;
-        }
-
-        .price-period {
-            font-size: 14px;
-            color: #a0a0a0;
-        }
-
-        .pricing-features {
-            text-align: left;
-            margin: 25px 0;
-            color: #b0b0b0;
-            font-size: 14px;
-            line-height: 2;
-        }
-
-        .pricing-features li {
-            list-style: none;
-            padding-left: 20px;
-            position: relative;
-        }
-
-        .pricing-features li:before {
-            content: "✓";
-            position: absolute;
-            left: 0;
-            color: #22c55e;
-            font-weight: bold;
-        }
-
-        .safety-tips {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 25px;
-            margin-top: 30px;
-        }
-
-        .tip-card {
-            background: rgba(0, 255, 136, 0.05);
-            padding: 20px;
-            border-radius: 8px;
-            border-left: 4px solid #22c55e;
-        }
-
-        .tip-card h4 {
-            color: #22c55e;
-            margin-bottom: 10px;
-        }
-
-        .tip-card p {
-            color: #a0a0a0;
-            font-size: 14px;
-            line-height: 1.6;
-        }
-
-        .blog-posts {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 30px;
-            margin-top: 40px;
-        }
-
-        .blog-post {
-            background: rgba(14, 165, 233, 0.05);
-            border-radius: 10px;
-            overflow: hidden;
-            border: 1px solid rgba(14, 165, 233, 0.2);
-            transition: all 0.3s;
-        }
-
-        .blog-post:hover {
-            background: rgba(14, 165, 233, 0.1);
-            border-color: #0ea5e9;
-            transform: translateY(-5px);
-        }
-
-        .blog-image {
             width: 100%;
-            height: 200px;
-            background: linear-gradient(135deg, #0ea5e9, #3b82f6);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 60px;
-            color: rgba(255, 255, 255, 0.2);
+            aspect-ratio: 1157 / 1360;
+            overflow: hidden;
+            background: #02090c;
         }
-
-        .blog-content {
-            padding: 20px;
+        .bs-poster-image {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            object-position: top center;
+            user-select: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
         }
-
-        .blog-content h4 {
-            color: #0ea5e9;
-            margin-bottom: 10px;
+        .bs-hotspots {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
         }
-
-        .blog-date {
-            font-size: 12px;
-            color: #22c55e;
-            margin-bottom: 10px;
-        }
-
-        .blog-content p {
-            color: #a0a0a0;
-            font-size: 14px;
-            line-height: 1.6;
-        }
-
-        .cta-section {
-            text-align: center;
-            padding: 60px 20px;
-            background: rgba(14, 165, 233, 0.1);
-            border-radius: 15px;
-            margin: 60px auto;
-            max-width: 1200px;
-            border: 2px solid rgba(14, 165, 233, 0.3);
-        }
-
-        .cta-section h2 {
-            color: #0ea5e9;
-            margin-bottom: 20px;
-        }
-
-        footer {
-            background: rgba(15, 32, 39, 0.95);
-            padding: 40px 20px;
-            text-align: center;
-            border-top: 2px solid rgba(14, 165, 233, 0.2);
-            margin-top: 80px;
-        }
-
-        footer p {
-            color: #707070;
-            margin: 10px 0;
-        }
-
-        .admin-edit {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 50px;
-            height: 50px;
-            background: linear-gradient(135deg, #0ea5e9, #3b82f6);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            box-shadow: 0 4px 15px rgba(14, 165, 233, 0.4);
-            z-index: 100;
-        }
-
-        .admin-edit:hover {
-            transform: scale(1.1);
-        }
-
-        .download-badges {
-            display: flex;
-            gap: 30px;
-            justify-content: center;
-            flex-wrap: wrap;
-            margin-top: 30px;
-            align-items: center;
-        }
-
-        .app-badge-official {
-            display: inline-block;
+        .bs-hotspot {
+            position: absolute;
+            display: block;
+            pointer-events: auto;
             text-decoration: none;
-            transition: transform 0.3s ease, filter 0.3s ease;
-            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.3));
-        }
-
-        .app-badge-official:hover {
-            transform: translateY(-5px);
-            filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.5));
-        }
-
-        .app-badge-official img {
-            display: block;
-            max-width: 100%;
-            height: auto;
-        }
-
-        .mobile-menu-btn {
-            display: none;
-            background: none;
-            border: none;
+            color: transparent;
+            background: transparent;
+            border: 0;
+            border-radius: 8px;
             cursor: pointer;
-            padding: 8px;
-            z-index: 1001;
         }
-        
-        .mobile-menu-btn span {
-            display: block;
-            width: 25px;
-            height: 3px;
-            background: #0ea5e9;
-            margin: 5px 0;
-            border-radius: 2px;
-            transition: 0.3s;
+        .bs-hotspot:focus-visible {
+            outline: 3px solid #20e7f1;
+            outline-offset: 3px;
+            box-shadow: 0 0 0 6px rgba(2, 9, 12, 0.65);
+            background: rgba(32, 231, 241, 0.08);
         }
-        
-        .mobile-auth {
-            display: none;
+        .bs-hotspot:hover {
+            background: rgba(32, 231, 241, 0.05);
+        }
+        .bs-hotspot-pill { border-radius: 999px; }
+
+        /* Visually hidden text for screen readers */
+        .sr-only {
+            position: absolute !important;
+            width: 1px; height: 1px;
+            padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0, 1px, 1px, 0);
+            white-space: nowrap; border: 0;
         }
 
-        @media (max-width: 768px) {
-            .mobile-menu-btn {
-                display: block;
-            }
-            
-            .desktop-only {
-                display: none !important;
-            }
-            
-            .mobile-auth {
-                display: block;
-            }
-            
-            .nav-links {
-                display: none;
-                position: absolute;
-                top: 100%;
-                left: 0;
-                right: 0;
-                background: rgba(15, 32, 39, 0.98);
-                flex-direction: column;
-                padding: 20px;
-                gap: 15px;
-                border-bottom: 2px solid #0ea5e9;
-                text-align: center;
-            }
-            
-            .nav-links.active {
-                display: flex;
-            }
-            
-            .nav-links .btn {
-                margin-top: 10px;
-            }
-            
-            nav {
-                position: relative;
-            }
-            
-            .logo span {
-                font-size: 18px;
-            }
+        /* ========== MOBILE LAYOUT (real HTML, same identity) ========== */
+        .bs-mobile-layout { display: none; }
 
-            .hero h1 {
-                font-size: 32px;
-            }
+        /* Mobile header */
+        .m-header {
+            position: sticky; top: 0; z-index: 1000;
+            background: rgba(2, 9, 12, 0.94);
+            border-bottom: 1px solid rgba(45, 216, 228, 0.12);
+            -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+        }
+        .m-nav {
+            max-width: 1200px; margin: 0 auto; padding: 10px 20px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        }
+        .m-brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: #20e7f1; min-width: 0; }
+        .m-brand-mark { width: 48px; height: 54px; flex: 0 0 auto; filter: drop-shadow(0 0 12px rgba(32,231,241,.2)); }
+        .m-brand-name { display: block; color: #f7fbfb; font-size: 30px; font-weight: 800; line-height: .95; letter-spacing: -.04em; }
+        .m-brand-tag { display: block; color: #e6f0f2; font-size: 10px; font-weight: 500; margin-top: 4px; white-space: nowrap; }
+        .m-menu-btn {
+            width: 44px; height: 44px; padding: 10px; background: rgba(4,24,29,.82); border: 1px solid rgba(45,226,237,.45);
+            border-radius: 10px; display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; cursor: pointer;
+        }
+        .m-menu-btn span { display: block; height: 2px; background: #20e7f1; border-radius: 2px; }
+        .m-links {
+            display: none; list-style: none; margin: 0; padding: 10px 20px 16px;
+            border-top: 1px solid rgba(45,226,237,.12); background: rgba(2,9,12,.98);
+        }
+        .m-links.active { display: block; }
+        .m-links li + li { margin-top: 4px; }
+        .m-links a {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 4px; color: #e9f2f3; text-decoration: none; font-size: 16px; font-weight: 500;
+        }
+        .m-links a:hover { color: #20e7f1; }
+        .m-links .m-signin {
+            margin-top: 10px; justify-content: center; min-height: 46px; padding: 10px 18px;
+            border-radius: 999px; border: 1px solid rgba(45,226,237,.48); color: #f4fafb; font-weight: 700;
+        }
+        .m-links .m-cta {
+            margin-top: 8px; justify-content: center; min-height: 46px; padding: 10px 18px;
+            border-radius: 999px; color: #021418; font-weight: 700;
+            background: linear-gradient(180deg, #33f1f6 0%, #13d7e5 100%); border: 1px solid rgba(78,248,252,.8);
+        }
 
-            .hero p {
-                font-size: 16px;
-            }
+        /* Mobile hero */
+        .m-hero {
+            padding: 28px 20px 18px;
+            background:
+                radial-gradient(700px 420px at 70% 20%, rgba(13,132,147,.22) 0%, transparent 72%),
+                linear-gradient(180deg, #02090c 0%, #041317 100%);
+        }
+        .m-hero-inner { max-width: 760px; margin: 0 auto; }
+        .m-hero h1 {
+            color: #f7fcfc; font-size: clamp(40px, 11vw, 62px); line-height: .98; letter-spacing: -.045em; font-weight: 800;
+            margin: 0 0 22px;
+        }
+        .m-hero h1 span { color: #20e7f1; }
+        .m-hero p { color: #c7d5d8; font-size: 18px; line-height: 1.45; max-width: 520px; margin: 0 0 26px; }
+        .m-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+        .m-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            min-height: 54px; padding: 0 24px; border-radius: 999px; text-decoration: none;
+            font-size: 17px; font-weight: 700; white-space: nowrap;
+        }
+        .m-btn-primary {
+            color: #021317; background: linear-gradient(180deg, #33f1f6 0%, #17dce9 56%, #08c8d9 100%);
+            border: 1px solid rgba(78,248,252,.82); box-shadow: 0 8px 26px rgba(15,220,234,.24);
+        }
+        .m-btn-outline {
+            color: #f5fbfc; background: rgba(2,16,20,.38); border: 1.5px solid rgba(51,228,239,.86);
+        }
+        .m-hero-art {
+            display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0;
+            object-fit: contain;
+        }
 
-            .section h2 {
-                font-size: 28px;
-            }
+        /* Mobile journey */
+        .m-journey { padding: 28px 20px 10px; background: #020b0e; }
+        .m-journey-inner { max-width: 900px; margin: 0 auto; }
+        .m-kicker {
+            display: flex; align-items: center; justify-content: center; gap: 14px;
+            color: #20e7f1; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+            margin: 0 0 10px;
+        }
+        .m-kicker::before, .m-kicker::after { content: ""; height: 1px; width: clamp(30px, 10vw, 90px); }
+        .m-kicker::before { background: linear-gradient(90deg, transparent, rgba(55,231,241,.88)); }
+        .m-kicker::after { background: linear-gradient(90deg, rgba(55,231,241,.88), transparent); }
+        .m-journey h2 { color: #f7fbfc; text-align: center; font-size: clamp(30px, 7.5vw, 44px); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 10px; }
+        .m-journey .m-lead { color: #c9d6d9; text-align: center; font-size: 17px; line-height: 1.45; margin: 0 auto 24px; max-width: 640px; }
+        .m-cards { display: grid; gap: 20px; }
+        .m-card {
+            display: flex; min-width: 0; min-height: 190px; overflow: hidden;
+            background: linear-gradient(145deg, rgba(5,26,29,.97) 0%, rgba(3,16,20,.98) 55%, rgba(4,22,26,.97) 100%);
+            border: 1px solid rgba(52,208,220,.58); border-radius: 18px;
+            box-shadow: 0 14px 32px rgba(0,0,0,.24);
+        }
+        .m-card-art { flex: 0 0 112px; width: 112px; background: #041418; }
+        .m-card-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
+        .m-card-body { padding: 16px 14px; min-width: 0; }
+        .m-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .m-num {
+            width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto;
+            background: linear-gradient(180deg, #2aeff4 0%, #0dd3e2 100%); color: #021a1e; font-size: 20px; font-weight: 800;
+        }
+        .m-card h3 { margin: 0; font-size: 24px; color: #f7fbfc; line-height: 1.1; }
+        .m-card h3 a { color: inherit; text-decoration: none; }
+        .m-card p { margin: 0 0 12px; color: #e2ecee; font-size: 16px; line-height: 1.35; }
+        .m-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+        .m-list li { position: relative; padding-left: 24px; color: #eff6f7; font-size: 14px; line-height: 1.35; }
+        .m-list li::before {
+            content: ""; position: absolute; left: 0; top: 50%; width: 16px; height: 16px; transform: translateY(-50%);
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%2320e8f1'/%3E%3Cpath d='M5.4 10.2l3 3 6.2-6.3' fill='none' stroke='%2303181c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+        }
 
-            .hero-buttons {
-                flex-direction: column;
-                align-items: center;
-            }
+        /* Mobile feature strip */
+        .m-strip { padding: 20px; background: #020b0e; }
+        .m-strip-inner {
+            max-width: 900px; margin: 0 auto; display: grid; gap: 0;
+            border: 1.5px solid rgba(45,215,226,.56); border-radius: 20px; overflow: hidden;
+            background: linear-gradient(180deg, rgba(5,25,28,.94) 0%, rgba(2,13,16,.97) 100%);
+        }
+        .m-feat { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+        .m-feat + .m-feat { border-top: 1px solid rgba(45,226,237,.24); }
+        .m-feat-icon { width: 44px; height: 44px; color: #20e7f1; flex: 0 0 auto; }
+        .m-feat-icon svg { width: 100%; height: 100%; display: block; }
+        .m-feat-label { color: #f2f9fa; font-size: 16px; font-weight: 550; line-height: 1.3; }
 
-            .btn {
-                width: 100%;
-                max-width: 300px;
-            }
+        /* Mobile join */
+        .m-join { padding: 28px 20px 20px; background: linear-gradient(180deg, #041216 0%, #02080b 100%); position: relative; overflow: hidden; }
+        .m-join-inner { max-width: 760px; margin: 0 auto; position: relative; z-index: 1; }
+        .m-join-brand { display: inline-flex; align-items: center; gap: 12px; color: #20e7f1; text-decoration: none; }
+        .m-join-brand .m-brand-mark { width: 54px; height: 60px; }
+        .m-join-brand .m-brand-name { font-size: 38px; }
+        .m-join-tag { color: #eef6f7; font-size: 15px; margin: 6px 0 18px 66px; }
+        .m-join .m-btn-primary { margin-bottom: 20px; }
+        .m-join-art { display: block; width: 100%; max-width: 520px; height: auto; margin-left: auto; object-fit: contain; }
 
-            .download-badges {
-                flex-direction: column;
-                gap: 20px;
-            }
+        /* ========== PRESERVED LOWER SECTIONS ========== */
+        .section {
+            max-width: 1200px; margin: 44px auto; padding: 40px 20px;
+            background: linear-gradient(145deg, rgba(4,20,24,.9) 0%, rgba(3,13,17,.94) 100%);
+            border: 1px solid rgba(45,226,237,.17); border-radius: 18px;
+            box-shadow: 0 14px 40px rgba(0,0,0,.18);
+        }
+        .section h2 { font-size: clamp(1.8rem, 4vw, 2.5rem); margin-bottom: 24px; text-align: center; color: #f2f9fa; letter-spacing: -.03em; }
+        .section h3 { font-size: 1.5rem; margin: 30px 0 15px; color: #5ae9ef; }
+        .section p { font-size: 1.05rem; margin-bottom: 16px; color: #cfdadb; line-height: 1.8; }
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px; margin-top: 40px; }
+        .feature-card { background: rgba(32,231,241,0.05); padding: 30px; border-radius: 15px; border: 1px solid rgba(45,226,237,.2); transition: transform .3s, box-shadow .3s; }
+        .feature-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(32,231,241,.15); }
+        .feature-icon { font-size: 2.4rem; margin-bottom: 14px; }
+        .safety-tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; margin-top: 30px; }
+        .tip-box { background: rgba(34, 197, 94, 0.08); padding: 25px; border-radius: 12px; border-left: 4px solid #20e7f1; }
+        .tip-box h4 { color: #5ae9ef; margin-bottom: 10px; }
+        .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin-top: 40px; }
+        .pricing-card { background: rgba(32,231,241,0.05); padding: 40px 30px; border-radius: 15px; border: 2px solid rgba(45,226,237,.25); text-align: center; transition: all .3s; position: relative; }
+        .pricing-card:hover { transform: scale(1.03); box-shadow: 0 15px 40px rgba(32,231,241,.18); }
+        .pricing-card.popular { border-color: #20e7f1; background: rgba(32,231,241,.1); }
+        .popular-badge { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #20e7f1, #09c7d8); color: #021317; padding: 8px 20px; border-radius: 20px; font-weight: 700; font-size: 14px; }
+        .pricing-card h3 { color: #20e7f1; font-size: 1.8rem; margin-bottom: 15px; }
+        .price { font-size: 2.5rem; font-weight: 800; color: #f7fcfc; margin: 20px 0; }
+        .price span { font-size: 1rem; color: #cfdadb; }
+        .features-list { list-style: none; margin: 30px 0; text-align: left; }
+        .features-list li { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); color: #cfdadb; }
+        .features-list li:before { content: "✓ "; color: #20e7f1; font-weight: 800; margin-right: 10px; }
+        .blog-posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin-top: 40px; }
+        .blog-card { background: rgba(2,16,20,.55); border-radius: 15px; overflow: hidden; border: 1px solid rgba(45,226,237,.18); transition: transform .3s; }
+        .blog-card:hover { transform: translateY(-5px); }
+        .blog-image { width: 100%; height: 200px; background: linear-gradient(135deg, #0a3a42, #145a64); display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+        .blog-content { padding: 20px; }
+        .blog-content h4 { color: #5ae9ef; margin-bottom: 10px; }
+        .blog-date { font-size: 12px; color: #8fdbe0; margin-bottom: 10px; }
+        .blog-content p { color: #b8c9cc; font-size: 14px; line-height: 1.6; }
+        .cta-section { text-align: center; padding: 56px 20px; background: linear-gradient(135deg, rgba(7,45,51,.84) 0%, rgba(3,18,22,.94) 100%); border-radius: 18px; margin: 44px auto; max-width: 1200px; border: 1px solid rgba(45,226,237,.28); }
+        .cta-section h2 { color: #f2fbfb; margin-bottom: 16px; }
+        .cta-section p { color: #b8c9cc; }
+        .store-row { display: flex; justify-content: center; gap: 30px; margin-top: 30px; flex-wrap: wrap; }
+        .store-badge { display: inline-block; padding: 15px 30px; background: rgba(255,255,255,0.08); border-radius: 10px; border: 2px solid rgba(45,226,237,.35); transition: all .3s; }
+        .store-badge:hover { border-color: #20e7f1; transform: scale(1.05); }
+        .store-badge img { height: 50px; display: block; }
+        .legal-footer { padding: 26px 24px 32px; text-align: center; background: #020709; border-top: 1px solid rgba(45,226,237,.14); }
+        .legal-footer p { margin: 4px 0; color: #73898f; font-size: 12px; line-height: 1.6; }
+        .legal-footer .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 10px 0 8px; font-size: 13px; }
+        .legal-footer .links a { color: #29dbe7; font-weight: 600; text-decoration: none; }
+        .legal-footer .links a:hover { color: #91f7fa; text-decoration: underline; }
+        .legal-footer .links span { color: #3c6a70; }
+        .legal-footer .note { max-width: 880px; margin: 10px auto 0; color: #647a80; font-size: 11.5px; line-height: 1.55; }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 28px; border-radius: 999px; text-decoration: none; font-weight: 700; transition: all .3s ease; border: none; cursor: pointer; font-size: 15px; }
+        .btn-primary { background: linear-gradient(180deg, #33f1f6 0%, #17dce9 56%, #08c8d9 100%); color: #021317; border: 1px solid rgba(78,248,252,.82); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(15,220,234,.35); }
+        .btn-secondary { background: rgba(32,231,241,.06); color: #e9f2f3; border: 1.5px solid rgba(51,228,239,.86); }
+        .desktop-main-anchor { display: block; height: 0; overflow: hidden; }
+
+        /* Responsive switch */
+        @media (max-width: 980px) {
+            .bs-desktop-poster { display: none; }
+            .bs-mobile-layout { display: block; }
+            .section { margin: 28px 12px; padding: 28px 18px; }
+            .features-grid, .pricing-grid, .safety-tips, .blog-posts { grid-template-columns: minmax(0, 1fr); }
+            .cta-section { margin: 30px 12px; }
+        }
+        @media (max-width: 440px) {
+            .m-actions { flex-direction: column; align-items: stretch; }
+            .m-btn { width: 100%; }
+            .m-card { min-height: 0; }
+            .m-card-art { flex-basis: 96px; width: 96px; }
+            .m-card h3 { font-size: 20px; }
+            .m-card p { font-size: 15px; }
+            .m-join-tag { margin-left: 0; }
         }
     </style>
-
-    <link rel="stylesheet" href="/premium-finish.css">
 </head>
 <body class="bs-landing">
-    <header class="bs-header">
-        <nav class="bs-nav" aria-label="Primary navigation">
-            <a href="/" class="bs-brand" aria-label="BobSave home">
-                <svg class="bs-brand-mark" viewBox="0 0 64 72" aria-hidden="true" focusable="false">
-                    <path fill="currentColor" d="M32 2.5c7.8 0 15.4 4.2 25.2 9.2 1.5.8 2.6 2.3 2.8 4l-2 18.8C55.9 48 44 59.4 32 69.5 20 59.4 8.1 48 6 34.5L4 15.7c.2-1.7 1.3-3.2 2.8-4C16.6 6.7 24.2 2.5 32 2.5Z"/>
-                    <path fill="#04171c" d="M32 12.3c6 0 12.2 2.8 18.7 5.9l-1.3 14.3c-1.8 9.4-9.4 16.6-17.4 22.1-8-5.5-15.6-12.7-17.4-22.1l-1.3-14.3C19.8 15.1 26 12.3 32 12.3Z"/>
-                    <circle cx="32" cy="29" r="7.6" fill="none" stroke="currentColor" stroke-width="4.2"/>
-                    <circle cx="32" cy="29" r="2.8" fill="currentColor"/>
-                    <path d="M32 17v5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
-                </svg>
-                <span class="bs-brand-text">
-                    <span class="bs-brand-name">BobSave</span>
-                    <span class="bs-brand-tagline">Track &bull; Secure &bull; Grow</span>
-                </span>
-            </a>
-            <ul class="bs-nav-links" id="navLinks">
-                <li><a href="/" class="bs-nav-link is-active" aria-current="page">Home</a></li>
-                <li><a href="#personal" class="bs-nav-link">Personal <svg class="bs-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
-                <li><a href="/for-business" class="bs-nav-link">For Business <svg class="bs-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
-                <li><a href="/for-business#bs-live-fleet" class="bs-nav-link">Fleet Management</a></li>
-                <li><a href="/imei-lookup" class="bs-nav-link">IMEI Lookup</a></li>
-                <li><a href="#pricing" class="bs-nav-link">Pricing</a></li>
-                <li class="bs-nav-mobile-only"><a href="/signin" class="bs-mobile-signin">Sign In</a></li>
-                <li class="bs-nav-mobile-only"><a href="/signup" class="bs-mobile-cta">Get Started</a></li>
-            </ul>
-            <div class="bs-nav-actions">
-                <a href="/signin" class="bs-signin">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path fill="currentColor" d="M4 21c.6-4.4 3.8-7 8-7s7.4 2.6 8 7H4Z"/></svg>
-                    Sign In
-                </a>
-                <button class="bs-menu-btn" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false">
-                    <span></span><span></span><span></span>
-                </button>
-            </div>
-        </nav>
-    </header>
+    <a class="skip-link" href="#about">Skip to content</a>
 
-    <section class="bs-hero" aria-labelledby="bs-main-title">
-        <div class="bs-hero-inner">
-            <div class="bs-hero-copy">
-                <h1 id="bs-main-title">Your Devices.<br>Your Security.<br><span>Your Control.</span></h1>
-                <p>From tracking your phone to managing your business and fleet &mdash; all in one powerful platform.</p>
-                <div class="bs-hero-actions">
-                    <a href="/signup" class="bs-btn bs-btn-primary">Protect a Device <span aria-hidden="true">&rarr;</span></a>
-                    <a href="/for-business" class="bs-btn bs-btn-outline">Explore Business</a>
-                </div>
+    <!-- DESKTOP: approved reference image + functional overlays -->
+    <div id="personal" aria-hidden="true"></div>
+    <div class="bs-desktop-poster" aria-label="BobSave homepage">
+        <div class="bs-poster-frame" id="bs-poster-frame">
+            <img class="bs-poster-image"
+                 src="/Where/bobsave-homepage-reference.webp"
+                 width="1157" height="1360"
+                 alt="BobSave homepage showing device tracking, business and fleet management features."
+                 fetchpriority="high" decoding="async">
+            <div class="bs-hotspots" aria-label="Homepage navigation and actions">
+                <!-- Header / brand -->
+                <a class="bs-hotspot" style="left:4.15%;top:1.40%;width:22.4%;height:5.66%;" href="/" aria-label="BobSave home"><span class="sr-only">BobSave home</span></a>
+                <!-- Nav -->
+                <a class="bs-hotspot" style="left:32.41%;top:2.50%;width:7.35%;height:2.94%;" href="/" aria-label="Home"><span class="sr-only">Home</span></a>
+                <a class="bs-hotspot" style="left:40.45%;top:2.50%;width:9.50%;height:2.94%;" href="/signup" aria-label="Personal" aria-haspopup="true"><span class="sr-only">Personal</span></a>
+                <a class="bs-hotspot" style="left:49.95%;top:2.50%;width:11.20%;height:2.94%;" href="/for-business" aria-label="For Business" aria-haspopup="true"><span class="sr-only">For Business</span></a>
+                <a class="bs-hotspot" style="left:61.15%;top:2.50%;width:11.80%;height:2.94%;" href="/for-business#bs-live-fleet" aria-label="Fleet Management"><span class="sr-only">Fleet Management</span></a>
+                <a class="bs-hotspot" style="left:72.95%;top:2.50%;width:8.90%;height:2.94%;" href="/imei-lookup" aria-label="IMEI Lookup"><span class="sr-only">IMEI Lookup</span></a>
+                <a class="bs-hotspot" style="left:81.85%;top:2.50%;width:5.90%;height:2.94%;" href="#pricing" aria-label="Pricing"><span class="sr-only">Pricing</span></a>
+                <a class="bs-hotspot bs-hotspot-pill" style="left:87.73%;top:2.20%;width:10.20%;height:3.45%;" href="/signin" aria-label="Sign In"><span class="sr-only">Sign In</span></a>
+
+                <!-- Hero CTAs -->
+                <a class="bs-hotspot bs-hotspot-pill" style="left:4.24%;top:36.90%;width:21.70%;height:4.35%;" href="/signup" aria-label="Protect a Device"><span class="sr-only">Protect a Device</span></a>
+                <a class="bs-hotspot bs-hotspot-pill" style="left:26.20%;top:36.70%;width:18.20%;height:4.60%;" href="/for-business" aria-label="Explore Business"><span class="sr-only">Explore Business</span></a>
+
+                <!-- Journey cards -->
+                <a class="bs-hotspot" style="left:2.59%;top:58.30%;width:29.10%;height:16.40%;" href="/signup" aria-label="Personal - protect and track your devices"><span class="sr-only">Personal</span></a>
+                <a class="bs-hotspot" style="left:36.47%;top:58.30%;width:28.70%;height:16.40%;" href="/for-business" aria-label="Business - manage your team and operations"><span class="sr-only">Business</span></a>
+                <a class="bs-hotspot" style="left:69.92%;top:58.30%;width:27.95%;height:16.40%;" href="/for-business#bs-live-fleet" aria-label="Fleet Ready - manage your entire operation"><span class="sr-only">Fleet Ready</span></a>
+
+                <!-- Footer CTA -->
+                <a class="bs-hotspot bs-hotspot-pill" style="left:38.10%;top:90.10%;width:23.70%;height:4.65%;" href="/signup" aria-label="Join BobSave Today"><span class="sr-only">Join BobSave Today</span></a>
             </div>
-            <figure class="bs-hero-visual">
-                <img class="bs-hero-art"
-                     src="/Where/bobsave-hero-visual.webp"
-                     width="657" height="565"
-                     alt="Illustrative BobSave dashboard artwork showing a phone tracking map, a delivery van, a wearable device and sample device, vehicle and employee overview cards."
-                     fetchpriority="high" decoding="async">
-            </figure>
         </div>
-    </section>
+    </div>
 
-    <section class="bs-journey" id="journey" aria-labelledby="bs-pathways-title">
-        <div class="bs-journey-inner">
-            <div class="bs-journey-heading">
-                <p class="bs-journey-kicker">Your BobSave Journey</p>
-                <h2 id="bs-pathways-title">Start with your device. Grow with your business.</h2>
-                <p>Protect your personal devices, then expand to manage your business, vehicles and fleet.</p>
-            </div>
-            <div class="bs-journey-grid">
-                <article class="bs-stage bs-stage-personal" id="personal">
-                    <figure class="bs-stage-art">
-                        <img src="/Where/bobsave-personal-stage.webp" width="138" height="205" loading="lazy" decoding="async" alt="A smartphone protected by a padlock on its screen.">
-                    </figure>
-                    <div class="bs-stage-body">
-                        <div class="bs-stage-heading">
-                            <span class="bs-stage-num" aria-hidden="true">1</span>
-                            <h3><a href="/signup">Personal</a></h3>
-                        </div>
-                        <p>Protect and track your devices.</p>
-                        <ul class="bs-stage-list">
-                            <li>Find a lost device</li>
-                            <li>Store device information</li>
-                            <li>Stay in control</li>
-                        </ul>
-                    </div>
-                </article>
-                <article class="bs-stage bs-stage-business" id="business">
-                    <figure class="bs-stage-art">
-                        <img src="/Where/bobsave-business-stage.webp" width="142" height="205" loading="lazy" decoding="async" alt="A modern glass office building lit up at dusk.">
-                    </figure>
-                    <div class="bs-stage-body">
-                        <div class="bs-stage-heading">
-                            <span class="bs-stage-num" aria-hidden="true">2</span>
-                            <h3><a href="/for-business">Business</a></h3>
-                        </div>
-                        <p>Turn your operations into a business.</p>
-                        <ul class="bs-stage-list">
-                            <li>Invite your team</li>
-                            <li>Manage company devices</li>
-                            <li>Monitor your fleet</li>
-                        </ul>
-                    </div>
-                </article>
-                <article class="bs-stage bs-stage-fleet" id="fleet">
-                    <figure class="bs-stage-art">
-                        <img src="/Where/bobsave-fleet-stage.webp" width="140" height="205" loading="lazy" decoding="async" alt="A white delivery van marked with a BobSave location pin.">
-                    </figure>
-                    <div class="bs-stage-body">
-                        <div class="bs-stage-heading">
-                            <span class="bs-stage-num" aria-hidden="true">3</span>
-                            <h3><a href="/for-business#bs-live-fleet">Fleet Ready</a></h3>
-                        </div>
-                        <p>Manage your entire operation.</p>
-                        <ul class="bs-stage-list">
-                            <li>Track vehicles &amp; assets</li>
-                            <li>Get real-time alerts</li>
-                            <li>Boost productivity</li>
-                        </ul>
-                    </div>
-                </article>
-            </div>
-            <ul class="bs-feature-strip" aria-label="BobSave platform capabilities">
-                <li class="bs-feature">
-                    <span class="bs-feature-icon" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" focusable="false">
-                            <path fill="currentColor" d="M32 4c7.2 0 14.2 4 23 8.7 1.6.8 2.6 2.4 2.7 4.2l-1.7 16.8C54.3 46.1 43.7 56.2 32 63 20.3 56.2 9.7 46.1 8 33.7L6.3 16.9c.1-1.8 1.1-3.4 2.7-4.2C17.8 8 24.8 4 32 4Z"/>
-                            <rect x="22" y="29" width="20" height="17" rx="3.5" fill="#041317"/>
-                            <path d="M25.5 29v-4.5a6.5 6.5 0 0113 0V29" fill="none" stroke="#041317" stroke-width="4" stroke-linecap="round"/>
-                            <circle cx="32" cy="36" r="2.6" fill="currentColor"/>
-                            <path d="M32 37.5v4.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-                        </svg>
-                    </span>
-                    <span class="bs-feature-label">Live Tracking<br>Anywhere</span>
-                </li>
-                <li class="bs-feature">
-                    <span class="bs-feature-icon" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" focusable="false">
-                            <path fill="currentColor" d="M16 28h32c3.3 0 6 2.7 6 6v20c0 3.3-2.7 6-6 6H16c-3.3 0-6-2.7-6-6V34c0-3.3 2.7-6 6-6Z"/>
-                            <path d="M20 28v-7c0-8.3 5.4-15 12-15s12 6.7 12 15v7" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/>
-                            <circle cx="32" cy="42" r="4" fill="#041317"/>
-                            <path d="M32 44v7" stroke="#041317" stroke-width="4" stroke-linecap="round"/>
-                        </svg>
-                    </span>
-                    <span class="bs-feature-label">Secure Device<br>Information</span>
-                </li>
-                <li class="bs-feature">
-                    <span class="bs-feature-icon" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" focusable="false">
-                            <rect x="8" y="38" width="10" height="18" rx="2" fill="currentColor"/>
-                            <rect x="24" y="28" width="10" height="28" rx="2" fill="currentColor"/>
-                            <rect x="40" y="18" width="10" height="38" rx="2" fill="currentColor"/>
-                            <path d="M12 24l14-9 9 4 16-12" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M43 7h9v9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                    <span class="bs-feature-label">Fleet Management<br>Made Simple</span>
-                </li>
-                <li class="bs-feature">
-                    <span class="bs-feature-icon" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" focusable="false">
-                            <path fill="currentColor" d="M32 6c-9.4 0-16 7.2-16 17v9.5c0 4-2.6 7.4-5.8 10.1-1.6 1.3-.7 3.9 1.4 3.9h40.8c2.1 0 3-2.6 1.4-3.9C50.6 39.9 48 36.5 48 32.5V23c0-9.8-6.6-17-16-17Z"/>
-                            <path fill="currentColor" d="M25.5 50a6.5 6.5 0 0013 0h-13Z"/>
-                            <circle cx="32" cy="6" r="3.5" fill="currentColor"/>
-                        </svg>
-                    </span>
-                    <span class="bs-feature-label">Smart Alerts<br>&amp; Notifications</span>
-                </li>
-            </ul>
-        </div>
-    </section>
-
-    <section class="bs-join-band" aria-labelledby="bs-join-title">
-        <svg class="bs-join-arc" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <defs>
-                <linearGradient id="bsJoinArcGradient" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0" stop-color="#18e1eb" stop-opacity=".25"/>
-                    <stop offset=".18" stop-color="#33f2f7" stop-opacity=".95"/>
-                    <stop offset=".62" stop-color="#17dce8" stop-opacity=".58"/>
-                    <stop offset="1" stop-color="#12d8e6" stop-opacity=".14"/>
-                </linearGradient>
-            </defs>
-            <path d="M-20 96 C 90 38, 210 8, 390 18 C 640 32, 830 120, 1220 142" fill="none" stroke="url(#bsJoinArcGradient)" stroke-width="2"/>
-        </svg>
-        <div class="bs-join-inner">
-            <div class="bs-join-copy">
-                <a href="/" class="bs-join-brand-row" aria-label="BobSave home">
-                    <svg class="bs-brand-mark" viewBox="0 0 64 72" aria-hidden="true" focusable="false">
+    <!-- MOBILE: responsive real-HTML presentation (same identity/artwork) -->
+    <div class="bs-mobile-layout">
+        <header class="m-header">
+            <nav class="m-nav" aria-label="Primary navigation">
+                <a class="m-brand" href="/" aria-label="BobSave home">
+                    <svg class="m-brand-mark" viewBox="0 0 64 72" aria-hidden="true" focusable="false">
                         <path fill="currentColor" d="M32 2.5c7.8 0 15.4 4.2 25.2 9.2 1.5.8 2.6 2.3 2.8 4l-2 18.8C55.9 48 44 59.4 32 69.5 20 59.4 8.1 48 6 34.5L4 15.7c.2-1.7 1.3-3.2 2.8-4C16.6 6.7 24.2 2.5 32 2.5Z"/>
                         <path fill="#04171c" d="M32 12.3c6 0 12.2 2.8 18.7 5.9l-1.3 14.3c-1.8 9.4-9.4 16.6-17.4 22.1-8-5.5-15.6-12.7-17.4-22.1l-1.3-14.3C19.8 15.1 26 12.3 32 12.3Z"/>
                         <circle cx="32" cy="29" r="7.6" fill="none" stroke="currentColor" stroke-width="4.2"/>
                         <circle cx="32" cy="29" r="2.8" fill="currentColor"/>
                         <path d="M32 17v5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
                     </svg>
-                    <span class="bs-brand-name">BobSave</span>
+                    <span>
+                        <span class="m-brand-name">BobSave</span>
+                        <span class="m-brand-tag">Track &bull; Secure &bull; Grow</span>
+                    </span>
                 </a>
-                <h2 id="bs-join-title" class="bs-join-tagline">A Smarter, Safer, More Connected You.</h2>
-            </div>
-            <a href="/signup" class="bs-join-btn">Join BobSave Today <span aria-hidden="true">&rarr;</span></a>
-            <figure class="bs-join-art">
-                <img src="/Where/bobsave-city-footer.webp" width="397" height="185" loading="lazy" decoding="async" alt="Stylised night city skyline glowing in BobSave teal.">
-            </figure>
-        </div>
-    </section>
+                <button class="m-menu-btn" type="button" aria-label="Open menu" aria-controls="mLinks" aria-expanded="false" id="mMenuBtn">
+                    <span></span><span></span><span></span>
+                </button>
+            </nav>
+            <ul class="m-links" id="mLinks">
+                <li><a href="/">Home</a></li>
+                <li><a href="#personal-mobile">Personal</a></li>
+                <li><a href="/for-business">For Business</a></li>
+                <li><a href="/for-business#bs-live-fleet">Fleet Management</a></li>
+                <li><a href="/imei-lookup">IMEI Lookup</a></li>
+                <li><a href="#pricing">Pricing</a></li>
+                <li><a class="m-signin" href="/signin">Sign In</a></li>
+                <li><a class="m-cta" href="/signup">Get Started</a></li>
+            </ul>
+        </header>
 
-    <section id="about" class="section">
-        <h2>📍 About BobSave</h2>
+        <main id="main-content">
+            <section class="m-hero" aria-labelledby="m-hero-title">
+                <div class="m-hero-inner">
+                    <h1 id="m-hero-title">Your Devices.<br>Your Security.<br><span>Your Control.</span></h1>
+                    <p>From tracking your phone to managing your business and fleet &mdash; all in one powerful platform.</p>
+                    <div class="m-actions">
+                        <a href="/signup" class="m-btn m-btn-primary">Protect a Device <span aria-hidden="true">&rarr;</span></a>
+                        <a href="/for-business" class="m-btn m-btn-outline">Explore Business</a>
+                    </div>
+                    <img class="m-hero-art" src="/Where/bobsave-hero-visual.webp" width="657" height="565"
+                         alt="BobSave dashboard artwork showing device tracking, business and fleet management." loading="eager" decoding="async">
+                </div>
+            </section>
+
+            <section class="m-journey" id="personal-mobile" aria-labelledby="m-journey-title">
+                <div class="m-journey-inner">
+                    <p class="m-kicker">Your BobSave Journey</p>
+                    <h2 id="m-journey-title">Start with your device. Grow with your business.</h2>
+                    <p class="m-lead">Protect your personal devices, then expand to manage your business, vehicles and fleet.</p>
+                    <div class="m-cards">
+                        <article class="m-card">
+                            <figure class="m-card-art"><img src="/Where/bobsave-personal-stage.webp" width="138" height="205" loading="lazy" decoding="async" alt="A smartphone protected by a padlock on its screen."></figure>
+                            <div class="m-card-body">
+                                <div class="m-card-head"><span class="m-num" aria-hidden="true">1</span><h3><a href="/signup">Personal</a></h3></div>
+                                <p>Protect and track your devices.</p>
+                                <ul class="m-list"><li>Find a lost device</li><li>Store device information</li><li>Stay in control</li></ul>
+                            </div>
+                        </article>
+                        <article class="m-card">
+                            <figure class="m-card-art"><img src="/Where/bobsave-business-stage.webp" width="142" height="205" loading="lazy" decoding="async" alt="A modern glass office building lit up at dusk."></figure>
+                            <div class="m-card-body">
+                                <div class="m-card-head"><span class="m-num" aria-hidden="true">2</span><h3><a href="/for-business">Business</a></h3></div>
+                                <p>Turn your operations into a business.</p>
+                                <ul class="m-list"><li>Invite your team</li><li>Manage company devices</li><li>Monitor your fleet</li></ul>
+                            </div>
+                        </article>
+                        <article class="m-card">
+                            <figure class="m-card-art"><img src="/Where/bobsave-fleet-stage.webp" width="140" height="205" loading="lazy" decoding="async" alt="A white delivery van marked with a BobSave location pin."></figure>
+                            <div class="m-card-body">
+                                <div class="m-card-head"><span class="m-num" aria-hidden="true">3</span><h3><a href="/for-business#bs-live-fleet">Fleet Ready</a></h3></div>
+                                <p>Manage your entire operation.</p>
+                                <ul class="m-list"><li>Track vehicles &amp; assets</li><li>Get real-time alerts</li><li>Boost productivity</li></ul>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </section>
+
+            <div class="m-strip" aria-label="BobSave platform capabilities">
+                <div class="m-strip-inner">
+                    <div class="m-feat"><span class="m-feat-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path fill="currentColor" d="M32 4c7.2 0 14.2 4 23 8.7 1.6.8 2.6 2.4 2.7 4.2l-1.7 16.8C54.3 46.1 43.7 56.2 32 63 20.3 56.2 9.7 46.1 8 33.7L6.3 16.9c.1-1.8 1.1-3.4 2.7-4.2C17.8 8 24.8 4 32 4Z"/><rect x="22" y="29" width="20" height="17" rx="3.5" fill="#041317"/><path d="M25.5 29v-4.5a6.5 6.5 0 0113 0V29" fill="none" stroke="#041317" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="36" r="2.6" fill="currentColor"/><path d="M32 37.5v4.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><span class="m-feat-label">Live Tracking<br>Anywhere</span></div>
+                    <div class="m-feat"><span class="m-feat-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path fill="currentColor" d="M16 28h32c3.3 0 6 2.7 6 6v20c0 3.3-2.7 6-6 6H16c-3.3 0-6-2.7-6-6V34c0-3.3 2.7-6 6-6Z"/><path d="M20 28v-7c0-8.3 5.4-15 12-15s12 6.7 12 15v7" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><circle cx="32" cy="42" r="4" fill="#041317"/><path d="M32 44v7" stroke="#041317" stroke-width="4" stroke-linecap="round"/></svg></span><span class="m-feat-label">Secure Device<br>Information</span></div>
+                    <div class="m-feat"><span class="m-feat-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><rect x="8" y="38" width="10" height="18" rx="2" fill="currentColor"/><rect x="24" y="28" width="10" height="28" rx="2" fill="currentColor"/><rect x="40" y="18" width="10" height="38" rx="2" fill="currentColor"/><path d="M12 24l14-9 9 4 16-12" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 7h9v9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="m-feat-label">Fleet Management<br>Made Simple</span></div>
+                    <div class="m-feat"><span class="m-feat-icon" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path fill="currentColor" d="M32 6c-9.4 0-16 7.2-16 17v9.5c0 4-2.6 7.4-5.8 10.1-1.6 1.3-.7 3.9 1.4 3.9h40.8c2.1 0 3-2.6 1.4-3.9C50.6 39.9 48 36.5 48 32.5V23c0-9.8-6.6-17-16-17Z"/><path fill="currentColor" d="M25.5 50a6.5 6.5 0 0013 0h-13Z"/><circle cx="32" cy="6" r="3.5" fill="currentColor"/></svg></span><span class="m-feat-label">Smart Alerts<br>&amp; Notifications</span></div>
+                </div>
+            </div>
+
+            <section class="m-join" aria-labelledby="m-join-title">
+                <div class="m-join-inner">
+                    <a class="m-join-brand" href="/" aria-label="BobSave home">
+                        <svg class="m-brand-mark" viewBox="0 0 64 72" aria-hidden="true" focusable="false">
+                            <path fill="currentColor" d="M32 2.5c7.8 0 15.4 4.2 25.2 9.2 1.5.8 2.6 2.3 2.8 4l-2 18.8C55.9 48 44 59.4 32 69.5 20 59.4 8.1 48 6 34.5L4 15.7c.2-1.7 1.3-3.2 2.8-4C16.6 6.7 24.2 2.5 32 2.5Z"/>
+                            <path fill="#04171c" d="M32 12.3c6 0 12.2 2.8 18.7 5.9l-1.3 14.3c-1.8 9.4-9.4 16.6-17.4 22.1-8-5.5-15.6-12.7-17.4-22.1l-1.3-14.3C19.8 15.1 26 12.3 32 12.3Z"/>
+                            <circle cx="32" cy="29" r="7.6" fill="none" stroke="currentColor" stroke-width="4.2"/>
+                            <circle cx="32" cy="29" r="2.8" fill="currentColor"/>
+                            <path d="M32 17v5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+                        </svg>
+                        <span class="m-brand-name">BobSave</span>
+                    </a>
+                    <p class="m-join-tag" id="m-join-title">A Smarter, Safer, More Connected You.</p>
+                    <a href="/signup" class="m-btn m-btn-primary">Join BobSave Today <span aria-hidden="true">&rarr;</span></a>
+                    <img class="m-join-art" src="/Where/bobsave-city-footer.webp" width="397" height="185" loading="lazy" decoding="async" alt="Stylised night city skyline glowing in BobSave teal.">
+                </div>
+            </section>
+            </main>
+    </div>
+
+    <!-- Preserved sections (both desktop and mobile) -->
+    <div id="main-content-desktop" class="desktop-main-anchor"></div>
+<section id="about" class="section">
+        <h2>≡ƒôì About BobSave</h2>
         <p>BobSave is a production-ready device tracking platform that helps you monitor, locate, and secure your devices in real-time. Whether you're tracking company equipment, personal devices, or fleet vehicles, our platform provides accurate location data with building-level precision.</p>
         
         <h3>Why Choose BobSave?</h3>
         <div class="features-grid">
             <div class="feature-card">
-                <h4>🎯 Precise Tracking</h4>
+                <h4>≡ƒÄ» Precise Tracking</h4>
                 <p>Building-level zoom (18x) for accurate device location tracking using MAC address and IP geolocation.</p>
             </div>
             <div class="feature-card">
-                <h4>🗺️ Multiple Map Views</h4>
+                <h4>≡ƒù║∩╕Å Multiple Map Views</h4>
                 <p>Switch between Street View, Satellite, Dark Mode, and Hybrid maps. Get the view you need for the situation.</p>
             </div>
             <div class="feature-card">
-                <h4>📏 Distance Tracking</h4>
+                <h4>≡ƒôÅ Distance Tracking</h4>
                 <p>See exactly how far your devices are from your location, displayed just like ride-sharing apps.</p>
             </div>
             <div class="feature-card">
-                <h4>🛣️ Route Planning</h4>
+                <h4>≡ƒ¢ú∩╕Å Route Planning</h4>
                 <p>Get directions and routing information to locate your devices with turn-by-turn navigation.</p>
             </div>
             <div class="feature-card">
-                <h4>💳 Flexible Payments</h4>
+                <h4>≡ƒÆ│ Flexible Payments</h4>
                 <p>Request your plan via WhatsApp and get activated by admin within minutes. Pricing in Kenyan Shillings for local convenience.</p>
             </div>
             <div class="feature-card">
-                <h4>📱 User Profiles</h4>
+                <h4>≡ƒô▒ User Profiles</h4>
                 <p>Manage your profile, upload pictures, and control multiple devices from one dashboard.</p>
             </div>
         </div>
     </section>
 
     <section id="security" class="section">
-        <h2>🔒 Security & Safety Tips</h2>
+        <h2>≡ƒöÆ Security & Safety Tips</h2>
         <p>Protecting your data and devices is our top priority. Follow these best practices to keep your tracked devices secure.</p>
         
         <div class="safety-tips">
             <div class="tip-card">
-                <h4>✓ Use Strong Passwords</h4>
+                <h4>Γ£ô Use Strong Passwords</h4>
                 <p>Create unique, strong passwords with uppercase, lowercase, numbers, and special characters. Never share your login credentials.</p>
             </div>
             <div class="tip-card">
-                <h4>✓ Enable Two-Factor Authentication</h4>
+                <h4>Γ£ô Enable Two-Factor Authentication</h4>
                 <p>Add an extra layer of security to your account. Verify your identity with a second factor when logging in.</p>
             </div>
             <div class="tip-card">
-                <h4>✓ Keep MAC Addresses Private</h4>
+                <h4>Γ£ô Keep MAC Addresses Private</h4>
                 <p>Only add devices you own and trust. Never share MAC addresses or IP locations with unauthorized users.</p>
             </div>
             <div class="tip-card">
-                <h4>✓ Monitor Device Activity</h4>
+                <h4>Γ£ô Monitor Device Activity</h4>
                 <p>Regularly check your device list for unauthorized access attempts. Remove any suspicious devices immediately.</p>
             </div>
             <div class="tip-card">
-                <h4>✓ Update Regularly</h4>
+                <h4>Γ£ô Update Regularly</h4>
                 <p>Keep your devices and this platform updated with the latest security patches and features.</p>
             </div>
             <div class="tip-card">
-                <h4>✓ Secure Your Connection</h4>
+                <h4>Γ£ô Secure Your Connection</h4>
                 <p>Always use HTTPS connections. Never use public WiFi when accessing sensitive location data.</p>
             </div>
         </div>
     </section>
 
     <section id="pricing" class="section">
-        <h2>💰 Pricing Plans</h2>
+        <h2>≡ƒÆ░ Pricing Plans</h2>
         <p>Choose the perfect plan for your tracking needs. All prices in Kenyan Shillings (Ksh).</p>
         
         <div class="pricing-grid">
             <div class="pricing-card">
-                <h4>✨ Gold</h4>
+                <h4>Γ£¿ Gold</h4>
                 <div class="price">500<span class="price-period">/month</span></div>
                 <ul class="pricing-features">
                     <li>Track up to 5 devices</li>
@@ -973,7 +574,7 @@
                 <a href="/billing" class="btn btn-primary">Get Started</a>
             </div>
             <div class="pricing-card">
-                <h4>💎 Diamond</h4>
+                <h4>≡ƒÆÄ Diamond</h4>
                 <div class="price">1,500<span class="price-period">/month</span></div>
                 <ul class="pricing-features">
                     <li>Track up to 20 devices</li>
@@ -985,7 +586,7 @@
                 <a href="/billing" class="btn btn-primary">Choose Plan</a>
             </div>
             <div class="pricing-card">
-                <h4>👑 Platinum</h4>
+                <h4>≡ƒææ Platinum</h4>
                 <div class="price">5,000<span class="price-period">/month</span></div>
                 <ul class="pricing-features">
                     <li>Unlimited devices</li>
@@ -1000,12 +601,12 @@
     </section>
 
     <section id="blog" class="section">
-        <h2>📰 Blog & Resources</h2>
+        <h2>≡ƒô░ Blog & Resources</h2>
         <p>Learn how to get the most out of BobSave with our guides and best practices.</p>
         
         <div class="blog-posts">
             <div class="blog-post">
-                <div class="blog-image">📍</div>
+                <div class="blog-image">≡ƒôì</div>
                 <div class="blog-content">
                     <div class="blog-date">November 30, 2025</div>
                     <h4>Getting Started with Device Tracking</h4>
@@ -1013,7 +614,7 @@
                 </div>
             </div>
             <div class="blog-post">
-                <div class="blog-image">🔐</div>
+                <div class="blog-image">≡ƒöÉ</div>
                 <div class="blog-content">
                     <div class="blog-date">November 28, 2025</div>
                     <h4>5 Security Best Practices</h4>
@@ -1021,7 +622,7 @@
                 </div>
             </div>
             <div class="blog-post">
-                <div class="blog-image">🗺️</div>
+                <div class="blog-image">≡ƒù║∩╕Å</div>
                 <div class="blog-content">
                     <div class="blog-date">November 25, 2025</div>
                     <h4>Maximizing Map Features</h4>
@@ -1038,7 +639,7 @@
     </section>
 
     <section id="download" class="section" style="text-align: center;">
-        <h2>📱 Download BobSave</h2>
+        <h2>≡ƒô▒ Download BobSave</h2>
         <p style="margin-bottom: 40px; color: #a0a0a0;">Get the app on your mobile device for seamless tracking on the go.</p>
         <div class="download-badges">
             <button id="bobsave-install-trigger" class="btn btn-primary" type="button">Install BobSave Beta</button>
@@ -1046,55 +647,58 @@
         </div>
     </section>
 
-    <footer class="bs-legal-footer">
-        <div class="bs-legal-inner">
-            <p class="bs-legal-copy">&copy; 2025 BobSave. All rights reserved. &nbsp;|&nbsp; Built with precision tracking technology &nbsp;|&nbsp; Secure by default</p>
-            <p class="bs-legal-links">
+
+
+    <footer class="legal-footer">
+        <div class="legal-inner">
+            <p>&copy; 2025 BobSave. All rights reserved. &nbsp;|&nbsp; Built with precision tracking technology &nbsp;|&nbsp; Secure by default</p>
+            <p class="links">
                 <a href="/terms">Terms of Service</a>
                 <span aria-hidden="true">&middot;</span>
                 <a href="/terms">Disclaimer &amp; Legal</a>
             </p>
-            <p class="bs-legal-note">Tracking availability depends on the device, enabled permissions, connectivity and supported reporting methods. BobSave helps you monitor and organise device information; it cannot guarantee recovery of a lost or stolen device.</p>
+            <p class="note">Tracking availability depends on the device, enabled permissions, connectivity and supported reporting methods. BobSave helps you monitor and organise device information; it cannot guarantee recovery of a lost or stolen device.</p>
         </div>
     </footer>
-
-    <a href="/admin" class="admin-edit" title="Admin Panel">⚙️</a>
 
     <script>
         // Smooth scroll for same-page navigation links
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
-                const target = document.querySelector(this.getAttribute('href'));
+                const href = this.getAttribute('href');
+                if (!href || href === '#') return;
+                const target = document.querySelector(href);
                 if (target) {
                     e.preventDefault();
                     target.scrollIntoView({ behavior: 'smooth' });
+                    const mobileLinks = document.getElementById('mLinks');
+                    const mobileBtn = document.getElementById('mMenuBtn');
+                    if (mobileLinks && mobileLinks.classList.contains('active')) {
+                        mobileLinks.classList.remove('active');
+                        if (mobileBtn) { mobileBtn.setAttribute('aria-expanded', 'false'); mobileBtn.setAttribute('aria-label', 'Open menu'); }
+                    }
                 }
             });
         });
 
         // Mobile navigation drawer
         (() => {
-            const menuButton = document.querySelector('.bs-menu-btn');
-            const navLinks = document.getElementById('navLinks');
-            if (!menuButton || !navLinks) return;
-
+            const btn = document.getElementById('mMenuBtn');
+            const links = document.getElementById('mLinks');
+            if (!btn || !links) return;
             const setMenu = (open) => {
-                navLinks.classList.toggle('active', open);
-                menuButton.classList.toggle('is-open', open);
-                menuButton.setAttribute('aria-expanded', String(open));
-                menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+                links.classList.toggle('active', open);
+                btn.setAttribute('aria-expanded', String(open));
+                btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
             };
-
-            menuButton.addEventListener('click', () => setMenu(!navLinks.classList.contains('active')));
-            navLinks.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenu(false)));
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && navLinks.classList.contains('active')) {
-                    setMenu(false);
-                    menuButton.focus();
-                }
+            btn.addEventListener('click', () => setMenu(!links.classList.contains('active')));
+            links.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && links.classList.contains('active')) { setMenu(false); btn.focus(); }
             });
         })();
     </script>
+
     <script src="/pwa-init.js"></script>
     <script src="/chatbot-widget.js"></script>
 </body>
