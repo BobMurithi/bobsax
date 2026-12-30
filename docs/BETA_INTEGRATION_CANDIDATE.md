@@ -66,6 +66,14 @@ The business CI initially failed only at `git diff --check` because the audit do
 - Bumped the service-worker cache namespace to `bobsave-pwa-beta-v3` so this candidate does not reuse stale static assets from the prior beta cache namespace.
 
 ### Latest candidate source review
-The current candidate CI passed on commit `710f68463e318bf608de9f8ae570ef28b55cfd62` (business foundation and terminal workflows). Two small invitation-flow fixes were then committed: preserving the safe return path after sign-in and scrubbing invitation tokens from the address bar. CI was triggered again for those changes and must pass before the candidate is considered ready for staging.
+The current candidate CI passed on commit `710f68463e318bf608de9f8ae570ef28b55cfd62` (business foundation and terminal workflows). Two invitation-flow fixes were then committed: preserving the safe return path after sign-in and scrubbing invitation tokens from the address bar. The latest candidate commit `4bfd3accb59af33751da83325758f9b48e33a10c` passed both business foundation and terminal CI workflows (business run 52646082276; terminal run 52646073256). The business workflow now also checks the sign-in JavaScript syntax.
 
 Keycloak remains an explicit beta gate. The candidate repository source does not contain an identifiable OIDC callback/token validation bridge; reconcile the deployed Keycloak configuration and the Flask session identity mapping before enabling business beta access. No replacement authentication flow has been added.
+
+### Release status after invitation-flow follow-up
+- Latest head: `4bfd3accb59af33751da83325758f9b48e33a10c`.
+- Business foundation checks: PASS.
+- Terminal checks: PASS.
+- Pull request #11 remains draft, open, unmerged, and targeted at `main-clean`.
+- Remaining non-CI gates: identify and verify the existing Keycloak-to-Flask session bridge; complete browser QA on desktop/mobile; test the migration adoption procedure against a disposable/staging copy; configure and verify Cloudflare Access before any remote terminal exposure.
+- No production deployment, production migration, or merge has been performed.
