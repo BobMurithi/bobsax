@@ -49,3 +49,9 @@ The migration documentation correctly warns that there is no baseline migration 
 
 ### CI whitespace correction
 The business CI initially failed only at `git diff --check` because the audit document contained trailing spaces on the metadata lines. The SQL integration tests, Python compilation, PWA syntax checks and other preceding checks completed successfully in that run. The trailing spaces were removed; the latest candidate commit has new CI runs in progress. The terminal validation workflow passed on the same preceding candidate revision.
+
+
+## PWA UX/security refinements
+
+- The install prompt now remembers dismissal for the current browser session, avoiding repeated prompts on every page navigation. The explicit home-page install CTA can still reopen the instructions/prompt.
+- Removed the persistent-terminal shortcut from the shared PWA manifest. The manifest is common to all customers, while `/terminal` is administrator-only; showing the shortcut to every installed customer would create a dead-end 403 experience. The terminal remains available through its protected URL to authorized administrators.
