@@ -15,6 +15,11 @@ from flask_talisman import Talisman
 import secrets
 import hashlib
 import re
+import mimetypes
+
+# Windows registries can lack WebP; register it explicitly so Flask serves the
+# homepage artwork with the correct image MIME type alongside X-Content-Type-Options: nosniff.
+mimetypes.add_type('image/webp', '.webp')
 
 app = Flask(__name__, template_folder='Where', static_folder='Where')
 

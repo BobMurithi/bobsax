@@ -723,27 +723,16 @@
             <p class="bs-hero-note">Start with personal device security. Expand into team, asset and fleet management when you are ready.</p>
             <div class="bs-hero-proof"><span>01 / PERSONAL</span><span>02 / BUSINESS</span><span>03 / FLEET</span></div>
         </div>
-        <div class="bs-hero-visual" aria-label="Illustrative preview of BobSave device and fleet management">
-            <div class="bs-visual-orbit"></div>
-            <div class="bs-phone-mock">
-                <div class="bs-phone-speaker"></div>
-                <div class="bs-phone-screen">
-                    <span class="bs-visual-label">PERSONAL DEVICE</span>
-                    <div class="bs-map-grid"><span class="bs-map-pin">●</span><i></i><b></b></div>
-                    <strong>Device protected</strong>
-                    <small>Location tools · Device details</small>
-                </div>
+        <figure class="bs-hero-visual">
+            <div class="bs-hero-art-frame">
+                <img class="bs-hero-art"
+                     src="/Where/bobsave-hero-visual.webp"
+                     width="702" height="570"
+                     alt="Illustrative BobSave dashboard artwork showing a secured phone, a delivery van, a wearable device and sample overview cards connected on one platform."
+                     fetchpriority="high" decoding="async">
             </div>
-            <div class="bs-dashboard-mock">
-                <div class="bs-dash-top"><span class="bs-dash-mark">◈</span><strong>BobSave workspace</strong><small>INTERFACE PREVIEW</small></div>
-                <div class="bs-dash-stats"><div><b>03</b><small>Devices</small></div><div><b>03</b><small>Vehicles</small></div><div><b>02</b><small>Team</small></div></div>
-                <div class="bs-dash-map"><span class="bs-route-line"></span><i class="bs-dot one"></i><i class="bs-dot two"></i><i class="bs-dot three"></i><span class="bs-map-caption">ASSET OVERVIEW</span></div>
-                <div class="bs-dash-status"><span><i></i> Device status</span><span><i></i> Fleet activity</span><span><i class="warn"></i> Smart alerts</span></div>
-            </div>
-            <div class="bs-van-mock" aria-hidden="true"><span class="bs-van-symbol">◈</span><span class="bs-van-body"></span><span class="bs-van-cabin"></span><i></i><b></b></div>
-            <div class="bs-watch-mock" aria-hidden="true">◈</div>
-            <div class="bs-visual-caption"><span class="bs-caption-pulse"></span> ONE CONNECTED PLATFORM</div>
-        </div>
+            <figcaption class="bs-visual-caption"><span class="bs-caption-pulse" aria-hidden="true"></span> ONE CONNECTED PLATFORM <span class="bs-caption-note">&middot; ILLUSTRATIVE DASHBOARD</span></figcaption>
+        </figure>
     </section>
 
     <section class="bs-home-pathways" aria-labelledby="bs-pathways-title">
@@ -754,7 +743,10 @@
         </div>
         <div class="bs-pathway-grid">
             <article class="bs-pathway bs-pathway-personal">
-                <span class="bs-pathway-kicker">FOR INDIVIDUALS</span>
+                <figure class="bs-pathway-art">
+                    <img src="/Where/bobsave-personal-stage.webp" width="340" height="228" loading="lazy" decoding="async" alt="A smartphone protected by a padlock on its screen.">
+                </figure>
+                <span class="bs-pathway-kicker">01 / FOR INDIVIDUALS</span>
                 <h3>Keep your devices and their details close.</h3>
                 <p>Register the devices you own, keep key identifying information organised, and use available tracking tools when a device goes missing.</p>
                 <ul>
@@ -765,7 +757,10 @@
                 <a href="/signup" class="bs-pathway-link">Get started personally <span aria-hidden="true">→</span></a>
             </article>
             <article class="bs-pathway bs-pathway-business">
-                <span class="bs-pathway-kicker">FOR GROWING BUSINESSES</span>
+                <figure class="bs-pathway-art">
+                    <img src="/Where/bobsave-business-stage.webp" width="330" height="228" loading="lazy" decoding="async" alt="A modern office building lit up at dusk.">
+                </figure>
+                <span class="bs-pathway-kicker">02 / FOR GROWING BUSINESSES</span>
                 <h3>Build your business operations on BobSave.</h3>
                 <p>When you start a business, create a workspace, invite your team and bring your vehicles and business devices into one place.</p>
                 <ul>
@@ -774,6 +769,20 @@
                     <li>Operational visibility and alerts</li>
                 </ul>
                 <a href="/for-business" class="bs-pathway-link">Explore business tools <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="bs-pathway bs-pathway-fleet">
+                <figure class="bs-pathway-art">
+                    <img src="/Where/bobsave-fleet-stage.webp" width="330" height="228" loading="lazy" decoding="async" alt="A white delivery van marked with a BobSave location pin.">
+                </figure>
+                <span class="bs-pathway-kicker">03 / FOR FLEET OPERATIONS</span>
+                <h3>Keep your vehicles and drivers in one place.</h3>
+                <p>Bring vehicles, drivers and tracking devices into the same BobSave workspace so you can follow activity, respond to alerts and keep your fleet moving.</p>
+                <ul>
+                    <li>Vehicle and asset tracking</li>
+                    <li>Real-time alerts and activity</li>
+                    <li>Operational visibility as you grow</li>
+                </ul>
+                <a href="/for-business" class="bs-pathway-link">Explore fleet tools <span aria-hidden="true">→</span></a>
             </article>
         </div>
         <p class="bs-pathways-footnote">Tracking availability depends on the device, enabled permissions, connectivity and supported reporting methods. BobSave helps you monitor and organise device information; it cannot guarantee recovery of a lost or stolen device.</p>
@@ -935,13 +944,26 @@
         </div>
     </section>
 
-    <footer>
-        <p>&copy; 2025 BobSave. All rights reserved.</p>
-        <p>Built with precision tracking technology | Secure by default</p>
-        <p style="margin-top: 15px; font-size: 0.9rem;">
-            <a href="/terms" style="color: #0ea5e9; text-decoration: none; margin-right: 20px;">Terms of Service</a>
-            <a href="/terms" style="color: #0ea5e9; text-decoration: none;">Disclaimer & Legal</a>
-        </p>
+    <footer class="bs-site-footer">
+        <div class="bs-footer-cta">
+            <div class="bs-footer-copy">
+                <p class="bs-eyebrow">BOBSAVE</p>
+                <h2>A Smarter, Safer, More Connected You.</h2>
+                <p>Personal device protection today, with business and fleet tools ready when you grow.</p>
+                <a href="/signup" class="btn btn-primary bs-footer-btn">Join BobSave Today <span aria-hidden="true">→</span></a>
+            </div>
+            <figure class="bs-footer-art">
+                <img src="/Where/bobsave-city-footer.webp" width="1157" height="220" loading="lazy" decoding="async" alt="Stylised night city skyline glowing in BobSave teal.">
+            </figure>
+        </div>
+        <div class="bs-footer-legal">
+            <p>&copy; 2025 BobSave. All rights reserved.</p>
+            <p>Built with precision tracking technology | Secure by default</p>
+            <p style="margin-top: 15px; font-size: 0.9rem;">
+                <a href="/terms" style="color: #0ea5e9; text-decoration: none; margin-right: 20px;">Terms of Service</a>
+                <a href="/terms" style="color: #0ea5e9; text-decoration: none;">Disclaimer & Legal</a>
+            </p>
+        </div>
     </footer>
 
     <a href="/admin" class="admin-edit" title="Admin Panel">⚙️</a>
