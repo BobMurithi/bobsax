@@ -274,3 +274,41 @@ table tr:hover td { background: #f7fbfb !important; }
   .bs-business-nav { margin-left: -4px; margin-right: -4px; }
   .bs-business-intro { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Compact business workspace navigation and focused views. */
+.bs-business-nav { align-items: center; }
+.bs-business-nav button {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bs-ink);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.bs-business-nav button:hover,
+.bs-business-nav button:focus-visible {
+  color: var(--bs-accent-strong);
+  background: var(--bs-accent-soft);
+}
+.bs-business-nav button.is-active {
+  color: #fff;
+  background: var(--bs-ink);
+  border-color: var(--bs-ink);
+}
+#workspace .grid { align-items: start; }
+#workspace .grid > .panel.hidden { display: none !important; }
+@media (max-width: 800px) {
+  .bs-business-nav {
+    position: sticky;
+    top: 0;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    border-radius: 8px;
+    padding: 7px;
+  }
+  .bs-business-nav button { padding: 9px 11px; }
+}
