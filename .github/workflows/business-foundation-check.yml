@@ -45,6 +45,10 @@ jobs:
         run: |
           python -c "import re; s=open('Where/business.html', encoding='utf-8').read(); m=re.search(r'<script>(.*?)</script>', s, re.S); assert m, 'business dashboard script not found'; open('/tmp/business-dashboard.js', 'w', encoding='utf-8').write(m.group(1))"
           node --check /tmp/business-dashboard.js
+      - name: Check sign-in JavaScript syntax
+        run: |
+          python -c "import re; s=open('Where/login.html', encoding='utf-8').read(); m=re.search(r'<script>(.*?)</script>', s, re.S); assert m, 'login script not found'; open('/tmp/login.js', 'w', encoding='utf-8').write(m.group(1))"
+          node --check /tmp/login.js
       - name: Check beta PWA assets and JavaScript
         run: |
           node --check Where/pwa-init.js
