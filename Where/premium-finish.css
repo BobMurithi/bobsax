@@ -231,31 +231,27 @@ table tr:hover td { background: #f7fbfb !important; }
 .bs-pathway ul { margin: 20px 0 24px; padding-left: 19px; color: #425b66; }
 .bs-pathway li { margin: 7px 0; }
 .bs-pathway-link { display: inline-flex; gap: 10px; align-items: center; margin-top: auto; align-self: flex-start; font-weight: 700; text-decoration: none; }
-/* Stage artwork: the supplied crops carry baked-in text on their right side, so
-   the frame trims to the text-free illustration and the copy stays real HTML. */
+/* Stage artwork: the supplied portrait crops are photo-only, so show each one
+   whole and keep all stage copy as real HTML. */
 .bs-pathway-art {
-  position: relative;
-  width: 124px;
-  height: 198px;
+  width: 138px;
+  aspect-ratio: 138 / 205;
   margin: 0 0 20px;
   overflow: hidden;
   border: 1px solid rgba(104,176,180,.24);
   border-radius: 10px;
   background: #0a1316;
 }
-.bs-pathway-personal .bs-pathway-art { width: 124px; }
-.bs-pathway-business .bs-pathway-art { width: 136px; }
-.bs-pathway-fleet .bs-pathway-art { width: 132px; }
+.bs-pathway-personal .bs-pathway-art { width: 138px; aspect-ratio: 138 / 205; }
+.bs-pathway-business .bs-pathway-art { width: 142px; aspect-ratio: 142 / 205; }
+.bs-pathway-fleet .bs-pathway-art { width: 140px; aspect-ratio: 140 / 205; }
 .bs-pathway-art img {
-  position: absolute;
-  top: 0;
-  left: 0;
   display: block;
-  width: auto;
-  max-width: none;
+  width: 100%;
+  max-width: 100%;
   height: 100%;
   object-fit: contain;
-  object-position: left center;
+  object-position: center;
 }
 .bs-pathways-footnote {
   max-width: 900px;
@@ -565,22 +561,19 @@ table tr:hover td { background: #1a282e !important; }
   position: relative;
   width: 100%;
   max-width: 630px;
-  aspect-ratio: 646 / 570;
+  aspect-ratio: 657 / 565;
   overflow: hidden;
   border-radius: 14px;
   background: #071013;
   box-shadow: 0 22px 48px rgba(0,0,0,.38);
 }
 .bs-hero-art {
-  position: absolute;
-  top: 0;
-  right: 0;
   display: block;
-  width: 108.6687%;
-  max-width: none;
+  width: 100%;
+  max-width: 100%;
   height: 100%;
-  /* The supplied crop clips headline letters on its far-left edge; this frame
-     shows the rightmost 646px of the 702px artwork, trimming only that strip. */
+  /* The supplied hero illustration is complete; show it whole at its native
+     657 x 565 ratio without cropping the devices or dashboard. */
   object-fit: contain;
   object-position: center;
 }
@@ -620,9 +613,12 @@ table tr:hover td { background: #1a282e !important; }
   .bs-hero-proof { gap:8px 14px; margin-top:24px; }
   .bs-hero-art-frame { max-width:none; border-radius:11px; }
   .bs-visual-caption { font-size:7px; gap:3px 5px; letter-spacing:.12em; }
+  /* Legacy auto-fit grids use pixel minimums wider than small phones; collapse
+     them to one fluid column so the homepage never scrolls sideways. */
+  .features-grid, .pricing-grid, .safety-tips, .blog-posts { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Footer: real HTML call-to-action paired with the cropped skyline artwork. */
+/* Footer: real HTML call-to-action paired with the skyline artwork. */
 footer.bs-site-footer {
   margin: 80px 0 0;
   padding: 0;
@@ -662,29 +658,25 @@ footer.bs-site-footer .bs-footer-cta {
   text-decoration: none;
 }
 .bs-footer-btn:hover { color: #061314 !important; text-decoration: none; }
-/* The skyline sits in the right 433px of the supplied 1157px crop; the frame
-   keeps that ratio and right-anchors the image so the baked-in button on the
-   left never appears and the CTA above stays real HTML. */
+/* The skyline asset is a standalone decorative crop; show it whole beside the
+   real HTML call-to-action. */
 .bs-footer-art {
   position: relative;
   width: 100%;
   max-width: 470px;
-  aspect-ratio: 433 / 220;
+  aspect-ratio: 397 / 185;
   margin: 0;
   justify-self: end;
   overflow: hidden;
   border-radius: 10px;
 }
 .bs-footer-art img {
-  position: absolute;
-  top: 0;
-  right: 0;
   display: block;
-  width: 267.2055%;
-  max-width: none;
+  width: 100%;
+  max-width: 100%;
   height: 100%;
   object-fit: contain;
-  object-position: right center;
+  object-position: center;
 }
 .bs-footer-legal {
   padding: 20px 24px 28px;

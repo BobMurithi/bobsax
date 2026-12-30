@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bobsave-pwa-beta-v3';
+const CACHE_NAME = 'bobsave-pwa-beta-v4';
 const PRECACHE_URLS = ['/', '/manifest.json', '/logo.png', '/logo-small.png'];
 
 // Only public app-shell resources are precached. Authenticated pages and API
