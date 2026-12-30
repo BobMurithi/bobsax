@@ -293,3 +293,81 @@ This does **not** prove that no Keycloak service or external configuration exist
 3. Complete endpoint-by-endpoint tenant/role review and staging tests with multiple businesses and roles.
 4. Perform desktop/mobile browser QA and publish proposed page redesigns before visual changes.
 5. Keep PR #11 draft and unmerged until these gates, migration adoption, backup/rollback, and staging validation are complete.
+
+
+## 13. UI/UX and PWA source review — 30 December 2026
+
+This is a source-level review of the current integration candidate. It is not a visual browser audit. Desktop, tablet, mobile, accessibility-tree, and real-device behaviour remain unverified.
+
+### 13.1 Page inventory cross-check
+
+The following core templates were inspected: `Where/index.html`, `Where/login.html`, `Where/signUp.html`, `Where/user.html`, `Where/devices.html`, `Where/profile.html`, `Where/billing.html`, and `Where/business.html`. The Flask route inventory also includes terms, safeguard, IMEI lookup, activity, admin, API endpoints, PWA assets, and terminal. The earlier page inventory should be expanded to include every route alias and distinguish page routes from API routes.
+
+Source observations:
+- The public home page has a primary navigation and sections for the product, security, pricing, resources, and download/install. It is a long landing page; the primary action and the distinction between personal tracking and For Business should remain immediately clear.
+- Sign-in and sign-up are separate templates with a narrow mobile breakpoint. Verify consistent branding, error messaging, keyboard focus, password-manager support, and the identity-provider hand-off in browser QA. The owner is handling Keycloak verification.
+- The individual dashboard and device manager have responsive CSS breakpoints. The dashboard contains current location, add-device, tracked-device and security-tip areas. The device manager combines device actions, map/location information, lookup credits, upgrade prompts and route information. The user journey should make device status and the next action more prominent than secondary promotional content.
+- Profile combines profile editing, subscription and device information. Billing is a separate plan-selection page. Verify that plan names, prices, currency, renewal state and checkout outcomes agree across these surfaces.
+- The For Business page currently contains 12 forms and 14 tables, with modules for employees, vehicles, business devices, live map, history, fleet lifecycle, maintenance, inspections, expenses, drivers, assignments, geofences, overspeed, tracking events, dispatch, notifications, automation and activity. This is a substantial operational console on one page; it needs a clear information architecture before visual redesign.
+
+### 13.2 Proposed page-by-page redesign direction (proposal only)
+
+| Page | Proposed direction | Preserve / regression guard |
+|---|---|---|
+| Home | Keep the current brand and product story. Tighten the hero around one primary action, with two clear paths: Personal tracking and For Business. Move proof, security, pricing and install explanation into scannable sections. | Preserve current routes, existing content, SEO metadata and personal-user acquisition path. |
+| Sign in | Use a focused sign-in panel with clear account/provider action, inline validation, accessible error summary and a visible route back to sign-up. | Do not replace or duplicate the identity flow. Owner verifies Keycloak; retain safe return-path handling. |
+| Sign up | Use a short progressive form with explicit terms consent and clear password/identity guidance. | Preserve existing registration API and safe invitation/return destination behaviour. |
+| Personal dashboard | Make the device count/status and latest location the first visual layer; show clear add-device and permission states; move security guidance below operational content. | Preserve existing device tracking, location permissions, data and dashboard routes. |
+| Device manager | Separate device list/status from map/history and lookup-credit/upgrade areas. Use a responsive list/card view on small screens and clear confirmation for destructive actions. | Preserve all add/edit/delete, location, history, lookup and route features. |
+| Activity | Use a chronological activity feed with date filters, event labels and explicit empty/loading/error states. | Preserve existing activity data and access rules. |
+| Profile | Separate personal details, security/account and subscription summary into clearly labelled sections. | Preserve profile editing, profile image and subscription data. |
+| Billing | Present plans in a consistent comparison layout, with one clear selection action and a transparent payment/renewal state. | Do not change pricing, currency, payment provider or entitlement logic as part of a visual redesign. |
+| IMEI lookup | Make the lookup flow linear: enter IMEI, validate, show cost/credit state, confirm checkout/use, then show result and history. | Preserve validation, payment verification and credit accounting. |
+| Admin | Use role-aware navigation, searchable lists, clear record context and auditable confirmation for sensitive actions. | Preserve admin-only enforcement; hiding controls is not authorization. |
+| For Business overview | Introduce a business switcher and an overview with fleet health, live/stale device status, open jobs, maintenance due and recent activity. | Keep personal and business workspaces distinct; retain tenant scoping and all existing modules. |
+| For Business operations | Organize the modules into Fleet, People, Live Operations, Maintenance, Costs, Rules & Alerts, and Activity. Desktop can use a persistent side navigation; mobile should use a compact drawer or bottom-level section navigation. | Do not remove features or alter API/data contracts. Keep role-aware visibility and direct links to records. |
+| PWA install | Keep a non-intrusive install prompt with a clear explanation, platform-specific instructions and a dismiss action. | Do not show install prompts after installation; keep manual install help available. |
+| Terminal | Keep outside customer navigation and expose only to authorized administrators after separate access controls are configured. | Never make terminal a requirement for normal BobSave use. |
+
+### 13.3 PWA source findings
+
+- Manifest declares `name: BobSave Beta`, `short_name: BobSave`, root scope and root start URL, standalone display, and PNG icons declared as 200×200 and 1024×1024. The repository contains both referenced files, but their actual pixel dimensions and appearance have not yet been verified. The declared sizes must match the actual PNGs.
+- The manifest does not declare a `maskable` icon. Add one only after checking the logo's safe area and creating a correctly padded asset; do not simply relabel an existing icon as maskable.
+- The service worker precaches only the public root page, manifest and logos. It uses network-first for the public home page and does not intentionally cache authenticated workspace pages or API responses. This is the correct privacy direction for a shared-device tracking product.
+- Static same-origin scripts, styles, images and fonts use cache-first behaviour. Confirm version updates and stale asset recovery on Chrome/Edge and Android Chrome. The cache namespace is currently `bobsave-pwa-beta-v3`.
+- Install prompt dismissal is held in sessionStorage, so it is temporary to the browser session. iOS, Android and desktop manual installation instructions are present. The PWA is not a native APK and cannot guarantee continuous background GPS when a mobile OS suspends the browser.
+- The install panel's manual-help path should be checked for duplicate click handling: the initial event listener remains attached when the button's `onclick` handler is replaced. Consolidate to one handler if browser testing confirms an interaction issue.
+- The service-worker install handler catches precache failure and continues installation. This is resilient, but QA should surface a clear diagnostic when core app-shell assets fail to cache.
+- The current service worker handles only same-origin GET requests and deliberately leaves API and authenticated page requests to the network. Do not broaden caching to private data to make the app appear more offline-capable.
+
+### 13.4 PWA beta acceptance checks
+
+1. Confirm the site is served over HTTPS and the manifest/service-worker responses have correct MIME types and no redirect/authentication failure.
+2. Verify actual PNG dimensions, transparent padding, contrast, and icon legibility at launcher sizes; add a proper maskable asset if justified.
+3. Test install and launch from Android Chrome and desktop Chrome/Edge; verify app name, icon, standalone launch, start URL and uninstall/reinstall behaviour.
+4. Test iOS Safari Add to Home Screen instructions and standalone launch. Clearly document iOS limitations.
+5. Test first install, repeat visit, dismissed prompt, manual help, accepted install and `appinstalled` behaviour.
+6. Test service-worker update from v3 to a future version, old-cache cleanup, failed precache, offline home fallback and reconnection.
+7. Confirm no authenticated HTML, API JSON, user location, device history, invitation token or business data enters Cache Storage.
+8. Verify GPS permission denial, approximate location, background suspension, stale timestamps and resume behaviour on real devices. Never describe suspended-PWA tracking as guaranteed continuous tracking.
+9. Test small-screen layouts and browser safe areas with the install panel visible; ensure it does not cover primary actions or form controls.
+
+### 13.5 Priority and status
+
+| Priority | Finding | Status |
+|---|---|---|
+| High | Business workspace is a long multi-module page and needs an approved navigation/IA proposal. | Proposal required; no layout changes made. |
+| High | Actual browser/device visual and accessibility inspection has not occurred. | Open. |
+| High | Verify PWA icon pixel dimensions against manifest declarations. | Open. |
+| High | Verify installability, service-worker update and private-data cache exclusion on real browsers/devices. | Open. |
+| Medium | Check install panel manual-help click handling and failure feedback. | Source concern; confirm in browser before changing. |
+| Medium | Cross-check pricing/plan/currency consistency between profile, billing and checkout. | Open. |
+| Medium | Add a proper maskable icon only if the source logo can meet maskable safe-area requirements. | Optional improvement. |
+
+### 13.6 CI cross-check
+
+The latest docs commit at the time of this review was `38be617aded50c9e9d016564b43762ba81036452`. Both candidate workflows have now completed successfully on that commit:
+- Business foundation checks — run 52689568684 — success.
+- BobSave terminal checks — run 52689568686 — success.
+
+This verifies the configured automated checks only. It does not certify visual design, PWA installability, real GPS behaviour, Keycloak, staging, or production readiness.
