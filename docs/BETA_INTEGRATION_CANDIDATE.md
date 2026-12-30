@@ -23,3 +23,14 @@ This branch starts from the completed business Phase 5 + beta PWA branch and sel
 - Test /terminal as anonymous, normal user, and administrator: redirect, 403, and 200 respectively.
 - Test gateway URL rejection for HTTP, credentials, custom ports, query strings, fragments, and non-root paths.
 - Verify Cloudflare Access blocks non-owner identities and WebSocket connections work.
+
+
+## Candidate CI result — 30 December 2026
+
+The initial GitHub Actions checks passed on candidate commit `42f823d921e12a3f490808e7cddceebef652066d`:
+- Business foundation checks: run 52643220095 — success.
+- BobSave terminal checks: run 52643220144 — success.
+
+The audit document `docs/BETA_READINESS_INTEGRATION_AND_UI_UX_AUDIT.md` records the wider integration graph, page inventory, security checks, beta gates and remaining manual verification.
+
+Review PR #11 before merging. CI success is not production approval.
