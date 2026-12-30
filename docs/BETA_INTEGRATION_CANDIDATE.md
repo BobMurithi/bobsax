@@ -14,7 +14,7 @@ This branch starts from the completed business Phase 5 + beta PWA branch and sel
 
 ## Integration notes
 - The current beta PWA service worker and install experience remain the selected implementation.
-- The terminal shortcut is added to the existing beta manifest.
+- The terminal is deliberately not listed in the shared PWA manifest because it is restricted to administrators.
 - No Cloudflare configuration, live service, production environment variable, database, or deployment is changed by this branch.
 - Keep the terminal unavailable remotely until Cloudflare Access and the hostname are configured and tested.
 
@@ -44,6 +44,13 @@ The candidate's business endpoints currently authenticate by reading Flask `sess
 ### Invitation delivery
 Invitation creation stores a SHA-256 token hash and returns a one-time invitation URL for the administrator to share. The code explicitly reports that email delivery is not configured. The invitation flow is therefore a manual-share beta workflow, not an email notification feature. Confirm this is acceptable for the beta and ensure the token is only shown once, expires, and cannot be reused after acceptance/revocation.
 
+
+### Invitation hand-off refinements
+- The unauthenticated business invitation route preserves the invitation URL through the sign-in redirect.
+- The existing sign-up page already preserves a validated internal return path. The sign-in page now does the same, so an invited employee returns to the invitation after authenticating.
+- The invitation token is removed from the browser address bar immediately after the authenticated business page loads, before the API hand-off. It remains single-use and is not persisted in browser storage.
+- Email delivery is still not configured; the administrator must securely share the one-time link.
+
 ### Migration adoption
 The migration documentation correctly warns that there is no baseline migration for existing BobSave databases and that the business foundation may have been created by the lazy schema initializer. The migration runner refuses to infer a baseline and checks existing schema/relationships. A separate staging adoption procedure is a release blocker for any database that already contains business data. Do not run the migration runner against production.
 
@@ -57,3 +64,8 @@ The business CI initially failed only at `git diff --check` because the audit do
 - Removed the persistent-terminal shortcut from the shared PWA manifest. The manifest is common to all customers, while `/terminal` is administrator-only; showing the shortcut to every installed customer would create a dead-end 403 experience. The terminal remains available through its protected URL to authorized administrators.
 
 - Bumped the service-worker cache namespace to `bobsave-pwa-beta-v3` so this candidate does not reuse stale static assets from the prior beta cache namespace.
+
+### Latest candidate source review
+The current candidate CI passed on commit `710f68463e318bf608de9f8ae570ef28b55cfd62` (business foundation and terminal workflows). Two small invitation-flow fixes were then committed: preserving the safe return path after sign-in and scrubbing invitation tokens from the address bar. CI was triggered again for those changes and must pass before the candidate is considered ready for staging.
+
+Keycloak remains an explicit beta gate. The candidate repository source does not contain an identifiable OIDC callback/token validation bridge; reconcile the deployed Keycloak configuration and the Flask session identity mapping before enabling business beta access. No replacement authentication flow has been added.
