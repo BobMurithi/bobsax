@@ -55,3 +55,5 @@ The business CI initially failed only at `git diff --check` because the audit do
 
 - The install prompt now remembers dismissal for the current browser session, avoiding repeated prompts on every page navigation. The explicit home-page install CTA can still reopen the instructions/prompt.
 - Removed the persistent-terminal shortcut from the shared PWA manifest. The manifest is common to all customers, while `/terminal` is administrator-only; showing the shortcut to every installed customer would create a dead-end 403 experience. The terminal remains available through its protected URL to authorized administrators.
+
+- Bumped the service-worker cache namespace to `bobsave-pwa-beta-v3` so this candidate does not reuse stale static assets from the prior beta cache namespace.
