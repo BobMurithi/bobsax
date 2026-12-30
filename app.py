@@ -193,6 +193,11 @@ def service_worker():
 def pwa_init():
     return send_file('Where/pwa-init.js', mimetype='application/javascript')
 
+# Shared presentation assets used by the public pages.
+@app.route('/premium-finish.css')
+def premium_finish_stylesheet():
+    return send_from_directory('Where', 'premium-finish.css', mimetype='text/css')
+
 # Owner-only entry point for the separately hosted persistent terminal.
 @app.route('/terminal')
 def terminal_page():
