@@ -779,33 +779,53 @@
             }
         }
 
+        function setLookupMessage(message, type = 'error') {
+            const container = document.getElementById('messageContainer');
+            const item = document.createElement('div');
+            item.className = 'message ' + (type === 'success' ? 'success-message' : 'error-message');
+            item.textContent = String(message);
+            container.replaceChildren(item);
+        }
+
+        function appendLookupResult(container, label, value, statusColor) {
+            const row = document.createElement('div');
+            row.className = 'result-item';
+            const name = document.createElement('span');
+            name.className = 'result-label';
+            name.textContent = label + ':';
+            const content = document.createElement('span');
+            content.className = 'result-value';
+            content.textContent = String(value ?? 'Unknown');
+            if (statusColor) content.style.color = statusColor;
+            row.append(name, content);
+            container.appendChild(row);
+        }
+
         async function fetchImeiDetails(imei) {
-            const messageDiv = document.getElementById('messageContainer');
             const resultSection = document.getElementById('result-section');
             const resultContent = document.getElementById('result-content');
 
             try {
-                const response = await fetch(`/api/imei/lookup/${imei}`);
+                const response = await fetch(`/api/imei/lookup/${encodeURIComponent(imei)}`);
+                if (!response.ok) throw new Error('The lookup provider could not return device details.');
                 const data = await response.json();
 
+                resultContent.replaceChildren();
+                appendLookupResult(resultContent, 'IMEI', imei);
+                appendLookupResult(resultContent, 'Brand', data.brand || 'Unknown');
+                appendLookupResult(resultContent, 'Model', data.model || 'Unknown');
+                appendLookupResult(resultContent, 'Device Type', data.device_type || 'Mobile Phone');
+                appendLookupResult(resultContent, 'Blacklist Status', data.blacklisted ? 'BLACKLISTED' : 'CLEAN', data.blacklisted ? '#FF6B6B' : '#22c55e');
+                appendLookupResult(resultContent, 'Carrier Lock', data.carrier_lock || data.simlock || 'Unknown');
+                appendLookupResult(resultContent, 'Country', data.country || 'Unknown');
                 resultSection.style.display = 'block';
-                resultContent.innerHTML = `
-                    <div class="result-item"><span class="result-label">IMEI:</span><span class="result-value">${imei}</span></div>
-                    <div class="result-item"><span class="result-label">Brand:</span><span class="result-value">${data.brand || 'Unknown'}</span></div>
-                    <div class="result-item"><span class="result-label">Model:</span><span class="result-value">${data.model || 'Unknown'}</span></div>
-                    <div class="result-item"><span class="result-label">Device Type:</span><span class="result-value">${data.device_type || 'Mobile Phone'}</span></div>
-                    <div class="result-item"><span class="result-label">Blacklist Status:</span><span class="result-value" style="color: ${data.blacklisted ? '#FF6B6B' : '#22c55e'}">${data.blacklisted ? 'BLACKLISTED' : 'CLEAN'}</span></div>
-                    <div class="result-item"><span class="result-label">Carrier Lock:</span><span class="result-value">${data.carrier_lock || data.simlock || 'Unknown'}</span></div>
-                    <div class="result-item"><span class="result-label">Country:</span><span class="result-value">${data.country || 'Unknown'}</span></div>
-                `;
-                messageDiv.innerHTML = '<div class="message success-message">IMEI lookup completed successfully!</div>';
+                setLookupMessage('IMEI lookup completed successfully.', 'success');
             } catch (error) {
+                resultContent.replaceChildren();
+                appendLookupResult(resultContent, 'IMEI', imei);
+                appendLookupResult(resultContent, 'Status', 'Provider unavailable or limited data returned');
                 resultSection.style.display = 'block';
-                resultContent.innerHTML = `
-                    <div class="result-item"><span class="result-label">IMEI:</span><span class="result-value">${imei}</span></div>
-                    <div class="result-item"><span class="result-label">Status:</span><span class="result-value">Lookup completed - limited data available</span></div>
-                `;
-                messageDiv.innerHTML = '<div class="message success-message">Lookup credit used. Limited data available.</div>';
+                setLookupMessage('Your lookup credit was used, but the provider did not return full device details. Contact support if you believe this was an error.', 'error');
             }
 
             lookupBtn.disabled = currentCredits <= 0;
