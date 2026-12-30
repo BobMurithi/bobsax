@@ -153,3 +153,93 @@ table tr:hover td { background: #f7fbfb !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Homepage story: lead with personal device protection, then show the growth path. */
+.bs-home-hero {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  max-width: 1200px !important;
+  min-height: 390px;
+  margin: 42px auto 30px !important;
+  padding: clamp(36px, 6vw, 76px) !important;
+  text-align: left !important;
+  align-items: center;
+  background: #142f3b !important;
+  border: 1px solid #294956 !important;
+  border-radius: 16px !important;
+}
+.bs-home-hero-content { max-width: 780px; }
+.bs-home-hero .bs-eyebrow,
+.bs-eyebrow {
+  margin: 0 0 14px;
+  color: #8bd4d6 !important;
+  font-size: 11px !important;
+  font-weight: 750;
+  letter-spacing: .14em;
+}
+.bs-home-hero h1 {
+  max-width: 760px;
+  margin: 0 0 20px;
+  color: #f5fbfb !important;
+  font-size: clamp(38px, 5.2vw, 62px) !important;
+  line-height: 1.04 !important;
+  letter-spacing: -.045em;
+}
+.bs-home-hero p:not(.bs-eyebrow) {
+  max-width: 650px;
+  color: #d2e1e4 !important;
+  font-size: 18px;
+}
+.bs-home-hero .hero-buttons { justify-content: flex-start; margin-top: 28px; }
+.bs-home-hero .btn-secondary {
+  background: transparent !important;
+  border-color: rgba(255,255,255,.45) !important;
+  color: #fff !important;
+}
+.bs-home-hero .bs-hero-note {
+  margin: 24px 0 0;
+  font-size: 13px !important;
+  color: #b8cdd1 !important;
+}
+.bs-home-pathways {
+  max-width: 1200px;
+  margin: 28px auto 54px;
+  padding: 12px 20px;
+}
+.bs-pathways-heading { max-width: 720px; margin: 0 auto 28px; text-align: center; }
+.bs-pathways-heading .bs-eyebrow { color: var(--bs-accent) !important; }
+.bs-pathways-heading h2 {
+  margin: 0 0 12px;
+  font-size: clamp(28px, 3.5vw, 40px);
+}
+.bs-pathways-heading > p:last-child { color: var(--bs-muted); }
+.bs-pathway-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+.bs-pathway {
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--bs-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--bs-shadow-soft);
+}
+.bs-pathway-business { background: #eef5f5; border-color: #cbdede; }
+.bs-pathway-kicker { color: var(--bs-accent-strong); font-size: 11px; font-weight: 750; letter-spacing: .12em; }
+.bs-pathway h3 { margin: 14px 0 12px; font-size: 25px; }
+.bs-pathway p { color: var(--bs-muted); }
+.bs-pathway ul { margin: 20px 0 24px; padding-left: 19px; color: #425b66; }
+.bs-pathway li { margin: 7px 0; }
+.bs-pathway-link { display: inline-flex; gap: 10px; align-items: center; font-weight: 700; text-decoration: none; }
+.bs-pathways-footnote {
+  max-width: 900px;
+  margin: 20px auto 0;
+  color: var(--bs-muted);
+  font-size: 12px;
+  text-align: center;
+}
+@media (max-width: 800px) {
+  .bs-home-hero { margin: 18px 12px !important; min-height: 0; }
+  .bs-home-hero p:not(.bs-eyebrow) { font-size: 16px; }
+  .bs-pathway-grid { grid-template-columns: 1fr; }
+  .bs-home-pathways { margin: 24px 0 38px; padding: 12px; }
+  .bs-pathways-heading { padding: 0 10px; text-align: left; }
+}
