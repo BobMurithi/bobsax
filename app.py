@@ -15,8 +15,19 @@ from flask_talisman import Talisman
 import secrets
 import hashlib
 import re
+import mimetypes
+
+# Windows registries can lack WebP; register it explicitly so Flask serves the
+# homepage artwork with the correct image MIME type alongside X-Content-Type-Options: nosniff.
+mimetypes.add_type('image/webp', '.webp')
 
 app = Flask(__name__, template_folder='Where', static_folder='Where')
+
+# Additive business workspace routes; existing individual routes are unchanged.
+from business import business_bp
+app.register_blueprint(business_bp)
+from business_operations import business_ops_bp
+app.register_blueprint(business_ops_bp)
 
 # Secure secret key - MUST be set in environment
 secret_key = os.getenv('SECRET_KEY')
@@ -186,6 +197,44 @@ def service_worker():
 @app.route('/pwa-init.js')
 def pwa_init():
     return send_file('Where/pwa-init.js', mimetype='application/javascript')
+
+# Shared presentation assets used by the public pages.
+@app.route('/premium-finish.css')
+def premium_finish_stylesheet():
+    return send_from_directory('Where', 'premium-finish.css', mimetype='text/css')
+
+# Owner-only entry point for the separately hosted persistent terminal.
+@app.route('/terminal')
+def terminal_page():
+    login_response = page_login_required()
+    if login_response:
+        return login_response
+
+    current_user = get_session_user()
+    if not current_user or not current_user.get('is_admin'):
+        abort(403)
+
+    terminal_url = os.getenv('BOBSAVE_TERMINAL_URL', '').strip()
+    if terminal_url:
+        from urllib.parse import urlparse
+        try:
+            parsed = urlparse(terminal_url)
+            if (
+                parsed.scheme != 'https'
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.port not in (None, 443)
+                or parsed.path not in ('', '/')
+                or parsed.query
+                or parsed.fragment
+            ):
+                terminal_url = ''
+        except ValueError:
+            terminal_url = ''
+
+    return render_template('terminal.html', terminal_url=terminal_url)
+
 
 @app.route('/chatbot-widget.js')
 def chatbot_widget():

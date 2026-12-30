@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Safeguard">
     <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%230f2027' width='180' height='180' rx='40'/><text x='50%' y='50%' font-size='100' fill='%2300d4ff' text-anchor='middle' dominant-baseline='middle' font-weight='bold' font-family='Arial'>🛡</text></svg>">
+    <link rel="apple-touch-icon" href="/logo-small.png">
     <title>Login - BobSave</title>
     <style>
         body {
@@ -251,6 +251,8 @@
             }
         }
     </style>
+
+    <link rel="stylesheet" href="/premium-finish.css">
 </head>
 <body>
     <div id="termsModal" class="modal-overlay">
@@ -300,11 +302,22 @@
                 <input type="password" id="password" name="password" required placeholder="Enter your password" autocomplete="current-password">
             </div>
             <button type="submit" class="submit-button" id="submitBtn">Login</button>
-            <p class="note">Don't have an account? <a href="/signup">Sign Up</a></p>
+            <p class="note">Don't have an account? <a id="signupLink" href="/signup">Sign Up</a></p>
         </form>
     </div>
 
     <script>
+        // Preserve an internal return path (for example, an employee invitation).
+        // Reject protocol-relative and backslash paths to prevent open redirects.
+        function requestedDestination() {
+            const value = new URLSearchParams(window.location.search).get('next') || '';
+            return value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : '/user';
+        }
+        const signupLink = document.getElementById('signupLink');
+        const requestedNext = new URLSearchParams(window.location.search).get('next');
+        if (requestedNext && requestedDestination() !== '/user') {
+            signupLink.href = '/signup?next=' + encodeURIComponent(requestedNext);
+        }
         // Load user's IP address
         async function fetchIp() {
             try {
@@ -396,7 +409,7 @@
                     }
                     
                     setTimeout(() => {
-                        window.location.href = '/user';
+                        window.location.href = requestedDestination();
                     }, 1500);
                 } else {
                     messageDiv.innerHTML = '<div class="message error-message">Email or password incorrect.</div>';

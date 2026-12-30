@@ -490,6 +490,8 @@
             }
         }
     </style>
+
+    <link rel="stylesheet" href="/premium-finish.css">
 </head>
 <body>
     <div class="dashboard-header">
@@ -711,21 +713,31 @@
                     throw new Error(data.error || 'Failed to send request');
                 }
 
-                messageDiv.innerHTML = `
-                    <div class="message success-message">
-                        ✅ Request #${data.request_id} recorded! Click below to notify admin on WhatsApp.<br><br>
-                        <a href="${data.whatsapp_url}" target="_blank"
-                           style="display:inline-block;background:#25D366;color:#fff;padding:10px 20px;border-radius:20px;text-decoration:none;font-weight:bold;">
-                            📲 Open WhatsApp to Notify Admin
-                        </a>
-                        <br><small style="color:#b0bec5;margin-top:8px;display:block;">Admin will add your credits shortly.</small>
-                    </div>`;
+                const requestMessage = document.createElement('div');
+                requestMessage.className = 'message success-message';
+                const requestText = document.createElement('p');
+                requestText.textContent = `Request #${String(data.request_id || '')} recorded. Use the button below to notify the administrator.`;
+                requestMessage.appendChild(requestText);
+                const whatsappUrl = new URL(String(data.whatsapp_url || ''));
+                if (whatsappUrl.protocol !== 'https:' || !['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(whatsappUrl.hostname)) {
+                    throw new Error('The WhatsApp notification link returned by the server is invalid.');
+                }
+                const whatsappLink = document.createElement('a');
+                whatsappLink.href = whatsappUrl.href;
+                whatsappLink.target = '_blank';
+                whatsappLink.rel = 'noopener noreferrer';
+                whatsappLink.textContent = 'Open WhatsApp to Notify Admin';
+                requestMessage.appendChild(whatsappLink);
+                const note = document.createElement('small');
+                note.textContent = 'The administrator will add your credits after reviewing the request.';
+                requestMessage.appendChild(note);
+                messageDiv.replaceChildren(requestMessage);
 
                 // Auto-open WhatsApp
                 window.open(data.whatsapp_url, '_blank');
 
             } catch (error) {
-                messageDiv.innerHTML = `<div class="message error-message">Error: ${error.message}</div>`;
+                setLookupMessage(error.message || 'The request could not be completed.');
             }
         }
 
@@ -734,12 +746,12 @@
             const messageDiv = document.getElementById('messageContainer');
             
             if (!/^\d{15}$/.test(imei)) {
-                messageDiv.innerHTML = '<div class="message error-message">Please enter a valid 15-digit IMEI number</div>';
+                setLookupMessage('Please enter a valid 15-digit IMEI number.');
                 return;
             }
 
             if (currentCredits <= 0) {
-                messageDiv.innerHTML = '<div class="message error-message">No credits available. Please purchase a credit package.</div>';
+                setLookupMessage('No credits available. Please purchase a credit package.');
                 return;
             }
 
@@ -771,39 +783,59 @@
                     throw new Error(data.error || 'Failed to use credit');
                 }
             } catch (error) {
-                messageDiv.innerHTML = `<div class="message error-message">Error: ${error.message}</div>`;
+                setLookupMessage(error.message || 'The request could not be completed.');
                 lookupBtn.disabled = false;
                 lookupBtn.textContent = 'Use 1 Credit & Lookup IMEI';
             }
         }
 
+        function setLookupMessage(message, type = 'error') {
+            const container = document.getElementById('messageContainer');
+            const item = document.createElement('div');
+            item.className = 'message ' + (type === 'success' ? 'success-message' : 'error-message');
+            item.textContent = String(message);
+            container.replaceChildren(item);
+        }
+
+        function appendLookupResult(container, label, value, statusColor) {
+            const row = document.createElement('div');
+            row.className = 'result-item';
+            const name = document.createElement('span');
+            name.className = 'result-label';
+            name.textContent = label + ':';
+            const content = document.createElement('span');
+            content.className = 'result-value';
+            content.textContent = String(value ?? 'Unknown');
+            if (statusColor) content.style.color = statusColor;
+            row.append(name, content);
+            container.appendChild(row);
+        }
+
         async function fetchImeiDetails(imei) {
-            const messageDiv = document.getElementById('messageContainer');
             const resultSection = document.getElementById('result-section');
             const resultContent = document.getElementById('result-content');
 
             try {
-                const response = await fetch(`/api/imei/lookup/${imei}`);
+                const response = await fetch(`/api/imei/lookup/${encodeURIComponent(imei)}`);
+                if (!response.ok) throw new Error('The lookup provider could not return device details.');
                 const data = await response.json();
 
+                resultContent.replaceChildren();
+                appendLookupResult(resultContent, 'IMEI', imei);
+                appendLookupResult(resultContent, 'Brand', data.brand || 'Unknown');
+                appendLookupResult(resultContent, 'Model', data.model || 'Unknown');
+                appendLookupResult(resultContent, 'Device Type', data.device_type || 'Mobile Phone');
+                appendLookupResult(resultContent, 'Blacklist Status', data.blacklisted ? 'BLACKLISTED' : 'CLEAN', data.blacklisted ? '#FF6B6B' : '#22c55e');
+                appendLookupResult(resultContent, 'Carrier Lock', data.carrier_lock || data.simlock || 'Unknown');
+                appendLookupResult(resultContent, 'Country', data.country || 'Unknown');
                 resultSection.style.display = 'block';
-                resultContent.innerHTML = `
-                    <div class="result-item"><span class="result-label">IMEI:</span><span class="result-value">${imei}</span></div>
-                    <div class="result-item"><span class="result-label">Brand:</span><span class="result-value">${data.brand || 'Unknown'}</span></div>
-                    <div class="result-item"><span class="result-label">Model:</span><span class="result-value">${data.model || 'Unknown'}</span></div>
-                    <div class="result-item"><span class="result-label">Device Type:</span><span class="result-value">${data.device_type || 'Mobile Phone'}</span></div>
-                    <div class="result-item"><span class="result-label">Blacklist Status:</span><span class="result-value" style="color: ${data.blacklisted ? '#FF6B6B' : '#22c55e'}">${data.blacklisted ? 'BLACKLISTED' : 'CLEAN'}</span></div>
-                    <div class="result-item"><span class="result-label">Carrier Lock:</span><span class="result-value">${data.carrier_lock || data.simlock || 'Unknown'}</span></div>
-                    <div class="result-item"><span class="result-label">Country:</span><span class="result-value">${data.country || 'Unknown'}</span></div>
-                `;
-                messageDiv.innerHTML = '<div class="message success-message">IMEI lookup completed successfully!</div>';
+                setLookupMessage('IMEI lookup completed successfully.', 'success');
             } catch (error) {
+                resultContent.replaceChildren();
+                appendLookupResult(resultContent, 'IMEI', imei);
+                appendLookupResult(resultContent, 'Status', 'Provider unavailable or limited data returned');
                 resultSection.style.display = 'block';
-                resultContent.innerHTML = `
-                    <div class="result-item"><span class="result-label">IMEI:</span><span class="result-value">${imei}</span></div>
-                    <div class="result-item"><span class="result-label">Status:</span><span class="result-value">Lookup completed - limited data available</span></div>
-                `;
-                messageDiv.innerHTML = '<div class="message success-message">Lookup credit used. Limited data available.</div>';
+                setLookupMessage('Your lookup credit was used, but the provider did not return full device details. Contact support if you believe this was an error.', 'error');
             }
 
             lookupBtn.disabled = currentCredits <= 0;
@@ -826,7 +858,7 @@
                 const data = await response.json();
 
                 if (response.ok) {
-                    messageDiv.innerHTML = `<div class="message success-message">Payment successful! ${data.credits} credits added to your account.</div>`;
+                    setLookupMessage(`Payment successful. ${Number(data.credits) || 0} credits added to your account.`, 'success');
                     loadCredits();
                     
                     // Clean URL
@@ -835,7 +867,7 @@
                     throw new Error(data.error || 'Verification failed');
                 }
             } catch (error) {
-                messageDiv.innerHTML = `<div class="message error-message">Error: ${error.message}</div>`;
+                setLookupMessage(error.message || 'The request could not be completed.');
             }
         }
 

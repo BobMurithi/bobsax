@@ -229,6 +229,8 @@
             background-color: rgba(255, 255, 255, 0.2);
         }
     </style>
+
+    <link rel="stylesheet" href="/premium-finish.css">
 </head>
 <body>
     <div id="termsModal" class="modal-overlay">
@@ -366,7 +368,9 @@
                     const user = await response.json();
                     messageDiv.innerHTML = '<div class="message success-message">Account created successfully! Redirecting to login...</div>';
                     setTimeout(() => {
-                        window.location.href = '/signin';
+                        const requestedNext = new URLSearchParams(window.location.search).get('next');
+                        const safeNext = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '';
+                        window.location.href = '/signin' + (safeNext ? '?next=' + encodeURIComponent(safeNext) : '');
                     }, 2000);
                 } else {
                     const error = await response.json();

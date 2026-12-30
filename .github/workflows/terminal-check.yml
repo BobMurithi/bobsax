@@ -1,0 +1,57 @@
+name: BobSave terminal checks
+on:
+  pull_request:
+    branches: [beta/integration-candidate]
+  push:
+    branches: [beta/integration-candidate]
+jobs:
+  terminal-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate Compose configuration
+        run: docker compose --env-file terminal/.env.example -f terminal/compose.yaml config --quiet
+      - name: Validate shell syntax
+        run: sh -n terminal/entrypoint.sh
+      - name: Build isolated terminal image
+        run: docker build --pull -t bobsave/persistent-terminal:ci terminal
+      - name: Verify terminal runtime tools
+        run: docker run --rm --entrypoint /bin/sh bobsave/persistent-terminal:ci -c 'command -v ttyd && command -v tmux && command -v bash'
+      - name: Compile Flask application
+        run: python -m py_compile app.py business.py business_operations.py business_automation.py
+      - name: Verify terminal access controls
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          app = Path("app.py").read_text(encoding="utf-8")
+          compose = Path("terminal/compose.yaml").read_text(encoding="utf-8")
+          dockerfile = Path("terminal/Dockerfile").read_text(encoding="utf-8")
+          entrypoint = Path("terminal/entrypoint.sh").read_text(encoding="utf-8")
+          page = Path("Where/terminal.html").read_text(encoding="utf-8")
+          assert "@app.route('/terminal')" in app
+          route = app.split("@app.route('/terminal')", 1)[1].split("@app.route(", 1)[0]
+          assert "page_login_required()" in route
+          assert "current_user.get('is_admin')" in route
+          assert "parsed.scheme != 'https'" in route
+          assert "parsed.username" in route and "parsed.password" in route
+          assert '"127.0.0.1:7681:7681"' in compose
+          assert "read_only: true" in compose
+          assert "cap_drop:" in compose and "- ALL" in compose
+          assert "no-new-privileges:true" in compose
+          assert "USER 10001:10001" in dockerfile
+          assert "tmux new-session -d -s bobsave" in entrypoint
+          assert "tmux attach-session -t bobsave" in entrypoint
+          assert "Cloudflare Access" in page
+          assert "docker.sock" not in compose
+          print("Terminal access restrictions and container boundaries verified.")
+          PY
+      - name: Validate manifest and PWA JavaScript
+        run: |
+          python -m json.tool manifest.json > /dev/null
+          node --check Where/pwa-init.js
+          node --check Where/service-worker.js
+      - name: Check patch whitespace
+        run: git diff --check

@@ -129,6 +129,8 @@
             }
         }
     </style>
+
+    <link rel="stylesheet" href="/premium-finish.css">
 </head>
 <body>
     <div class="login-container">
@@ -158,6 +160,11 @@
             const password = document.getElementById('password').value;
             const messageDiv = document.getElementById('messageContainer');
             const submitBtn = document.getElementById('submitBtn');
+            const requestedNext = new URLSearchParams(window.location.search).get('next');
+            if (requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//')) {
+                const signupLink = document.querySelector('.note a');
+                if (signupLink) signupLink.href = '/signup?next=' + encodeURIComponent(requestedNext);
+            }
 
             submitBtn.disabled = true;
             submitBtn.textContent = 'Signing in...';
@@ -178,7 +185,9 @@
                 localStorage.setItem('userId', data.user_id);
                 localStorage.setItem('userEmail', data.email);
                 messageDiv.innerHTML = '<div class="message success-message">Welcome back!</div>';
-                setTimeout(() => window.location.href = '/user', 1000);
+                const requestedNext = new URLSearchParams(window.location.search).get('next');
+                const safeNext = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '/user';
+                setTimeout(() => window.location.href = safeNext, 1000);
             } catch (error) {
                 messageDiv.innerHTML = `<div class="message error-message">${error.message}</div>`;
                 submitBtn.disabled = false;

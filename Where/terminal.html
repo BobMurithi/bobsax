@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f2027">
+  <title>BobSave — Persistent Terminal</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:24px;display:grid;place-items:center;background:#0f2027;color:#e8f2f6;font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+    main{width:min(100%,560px);padding:30px;border:1px solid #24505f;border-radius:20px;background:#132d38}
+    h1{margin:18px 0 6px;font-size:26px}
+    p{color:#c2d3db}
+    .state{margin:20px 0;padding:14px;border-radius:12px;background:#0d2430;border:1px solid #24505f}
+    a{display:inline-block;margin-top:8px;padding:12px 18px;border-radius:9px;background:#0ea5e9;color:#06202b;text-decoration:none;font-weight:700}
+    small{display:block;margin-top:16px;color:#9fb5c0}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Persistent Terminal</h1>
+    <p>Reconnect to your BobSave terminal session. Closing this page does not stop the tmux session on the terminal host.</p>
+    {% if terminal_url %}
+      <div class="state">
+        <strong>Terminal gateway configured</strong>
+        <p>The terminal is hosted separately and requires Cloudflare Access and its own terminal password.</p>
+        <a href="{{ terminal_url }}" target="_blank" rel="noopener noreferrer">Open terminal</a>
+      </div>
+    {% else %}
+      <div class="state">
+        <strong>Terminal host not connected yet</strong>
+        <p>The local service and access policy must be configured and verified before remote access is enabled.</p>
+      </div>
+    {% endif %}
+    <small>This entry page is restricted to BobSave administrators. The terminal host is not part of the BobSave account session.</small>
+  </main>
+</body>
+</html>
