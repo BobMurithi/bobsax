@@ -713,21 +713,31 @@
                     throw new Error(data.error || 'Failed to send request');
                 }
 
-                messageDiv.innerHTML = `
-                    <div class="message success-message">
-                        ✅ Request #${data.request_id} recorded! Click below to notify admin on WhatsApp.<br><br>
-                        <a href="${data.whatsapp_url}" target="_blank"
-                           style="display:inline-block;background:#25D366;color:#fff;padding:10px 20px;border-radius:20px;text-decoration:none;font-weight:bold;">
-                            📲 Open WhatsApp to Notify Admin
-                        </a>
-                        <br><small style="color:#b0bec5;margin-top:8px;display:block;">Admin will add your credits shortly.</small>
-                    </div>`;
+                const requestMessage = document.createElement('div');
+                requestMessage.className = 'message success-message';
+                const requestText = document.createElement('p');
+                requestText.textContent = `Request #${String(data.request_id || '')} recorded. Use the button below to notify the administrator.`;
+                requestMessage.appendChild(requestText);
+                const whatsappUrl = new URL(String(data.whatsapp_url || ''));
+                if (whatsappUrl.protocol !== 'https:' || !['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(whatsappUrl.hostname)) {
+                    throw new Error('The WhatsApp notification link returned by the server is invalid.');
+                }
+                const whatsappLink = document.createElement('a');
+                whatsappLink.href = whatsappUrl.href;
+                whatsappLink.target = '_blank';
+                whatsappLink.rel = 'noopener noreferrer';
+                whatsappLink.textContent = 'Open WhatsApp to Notify Admin';
+                requestMessage.appendChild(whatsappLink);
+                const note = document.createElement('small');
+                note.textContent = 'The administrator will add your credits after reviewing the request.';
+                requestMessage.appendChild(note);
+                messageDiv.replaceChildren(requestMessage);
 
                 // Auto-open WhatsApp
                 window.open(data.whatsapp_url, '_blank');
 
             } catch (error) {
-                messageDiv.innerHTML = `<div class="message error-message">Error: ${error.message}</div>`;
+                setLookupMessage(error.message || 'The request could not be completed.');
             }
         }
 
@@ -736,12 +746,12 @@
             const messageDiv = document.getElementById('messageContainer');
             
             if (!/^\d{15}$/.test(imei)) {
-                messageDiv.innerHTML = '<div class="message error-message">Please enter a valid 15-digit IMEI number</div>';
+                setLookupMessage('Please enter a valid 15-digit IMEI number.');
                 return;
             }
 
             if (currentCredits <= 0) {
-                messageDiv.innerHTML = '<div class="message error-message">No credits available. Please purchase a credit package.</div>';
+                setLookupMessage('No credits available. Please purchase a credit package.');
                 return;
             }
 
@@ -773,7 +783,7 @@
                     throw new Error(data.error || 'Failed to use credit');
                 }
             } catch (error) {
-                messageDiv.innerHTML = `<div class="message error-message">Error: ${error.message}</div>`;
+                setLookupMessage(error.message || 'The request could not be completed.');
                 lookupBtn.disabled = false;
                 lookupBtn.textContent = 'Use 1 Credit & Lookup IMEI';
             }
@@ -857,7 +867,7 @@
                     throw new Error(data.error || 'Verification failed');
                 }
             } catch (error) {
-                messageDiv.innerHTML = `<div class="message error-message">Error: ${error.message}</div>`;
+                setLookupMessage(error.message || 'The request could not be completed.');
             }
         }
 
