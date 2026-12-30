@@ -1,0 +1,38 @@
+services:
+  terminal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bobsave/persistent-terminal:local
+    container_name: bobsave-terminal
+    restart: unless-stopped
+    init: true
+    environment:
+      TTYD_USERNAME: ${TTYD_USERNAME:-bobsave}
+      TTYD_PASSWORD: ${TTYD_PASSWORD:?Run .\\setup.ps1 first to create terminal/.env}
+    ports:
+      - "127.0.0.1:7681:7681"
+    volumes:
+      - terminal_home:/home/terminal
+      - ./workspace:/workspace
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.5
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q --spider --user="$${TTYD_USERNAME}" --password="$${TTYD_PASSWORD}" http://127.0.0.1:7681/ || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  terminal_home:
