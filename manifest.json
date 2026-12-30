@@ -23,5 +23,16 @@
       "purpose": "any"
     }
   ],
-  "categories": ["business", "productivity", "utilities"]
+  "categories": [
+    "business",
+    "productivity",
+    "utilities"
+  ],
+  "shortcuts": [
+    {
+      "name": "Persistent Terminal",
+      "short_name": "Terminal",
+      "url": "/terminal"
+    }
+  ]
 }
