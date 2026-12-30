@@ -15,13 +15,20 @@
   let panel;
   let message;
   let actionButton;
+  const DISMISS_KEY = 'bobsave-beta-install-dismissed';
+  const wasDismissed = () => {
+    try { return sessionStorage.getItem(DISMISS_KEY) === '1'; }
+    catch (_) { return false; }
+  };
 
   const isInstalled = () =>
     window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;
 
-  function createPanel() {
-    if (panel || isInstalled()) return;
+  function createPanel(force = false) {
+    if (panel && panel.isConnected) return;
+    panel = null;
+    if (isInstalled() || (!force && wasDismissed())) return;
     panel = document.createElement('section');
     panel.id = 'bobsave-beta-install';
     panel.setAttribute('role', 'region');
@@ -55,7 +62,11 @@
     message = panel.querySelector('#bobsave-beta-message');
     actionButton = panel.querySelector('#bobsave-beta-install-action');
     actionButton.addEventListener('click', installOrExplain);
-    panel.querySelector('#bobsave-beta-dismiss').addEventListener('click', () => panel.remove());
+    panel.querySelector('#bobsave-beta-dismiss').addEventListener('click', () => {
+      try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch (_) {}
+      panel.remove();
+      panel = null;
+    });
   }
 
   function manualInstructions() {
@@ -107,6 +118,7 @@
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     if (panel) panel.remove();
+    panel = null;
     console.info('BobSave Beta was installed.');
   });
 
@@ -126,7 +138,7 @@
   document.addEventListener('click', (event) => {
     if (event.target && event.target.closest('#bobsave-install-trigger')) {
       event.preventDefault();
-      if (!panel) createPanel();
+      createPanel(true);
       installOrExplain();
     }
   });
