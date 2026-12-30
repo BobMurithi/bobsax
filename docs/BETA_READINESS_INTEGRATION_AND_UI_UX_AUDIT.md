@@ -1,8 +1,8 @@
 # BobSave.co.ke Beta Readiness, Integration and UI/UX Audit
 
-**Status:** Audit plan and initial repository inventory  
-**Prepared:** 30 December 2026  
-**Repository:** https://github.com/BobMurithi/bobsax  
+**Status:** Audit plan and initial repository inventory
+**Prepared:** 30 December 2026
+**Repository:** https://github.com/BobMurithi/bobsax
 **Audit mode:** Read-only. This document does not authorize code changes, merges, production migrations, or deployment.
 
 ## 1. Purpose and preservation rules
