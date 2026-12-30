@@ -1691,3 +1691,141 @@ body.bs-landing .cta-section p { color: #b8c9cc !important; }
     mask-image: none;
   }
 }
+
+
+/* Final landing-page polish: align the journey and closing brand band
+   more closely with the approved BobSave campaign composition. */
+body.bs-landing .bs-journey {
+  padding-top: clamp(14px, 1.8vw, 25px);
+}
+body.bs-landing .bs-journey-heading {
+  margin-bottom: clamp(20px, 2.2vw, 30px);
+}
+body.bs-landing .bs-journey-heading h2 {
+  max-width: 1050px;
+  margin-right: auto;
+  margin-left: auto;
+  font-size: clamp(28px, 3.15vw, 40px);
+  line-height: 1.14;
+  letter-spacing: -.035em;
+}
+body.bs-landing .bs-journey-heading > p:last-child {
+  margin-top: 5px;
+  color: #e0ebed !important;
+  font-size: clamp(16px, 1.75vw, 21px);
+  line-height: 1.4;
+}
+body.bs-landing .bs-journey-grid {
+  --bs-journey-gap: clamp(30px, 4.2vw, 54px);
+}
+body.bs-landing .bs-stage {
+  min-height: clamp(206px, 19.2vw, 232px);
+  border-radius: 20px;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+body.bs-landing .bs-stage:hover,
+body.bs-landing .bs-stage:focus-within {
+  border-color: rgba(65, 235, 243, .88);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .3), 0 0 20px rgba(23, 211, 225, .09), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+body.bs-landing .bs-stage-art {
+  position: relative;
+  flex-basis: clamp(112px, 13vw, 152px);
+  width: clamp(112px, 13vw, 152px);
+  background: #031216;
+}
+body.bs-landing .bs-stage-art::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 24px;
+  background: linear-gradient(90deg, transparent, rgba(3, 16, 20, .34));
+  pointer-events: none;
+}
+body.bs-landing .bs-stage-art img {
+  object-fit: cover;
+  object-position: center;
+}
+body.bs-landing .bs-stage-body {
+  padding: clamp(15px, 1.55vw, 19px) clamp(10px, 1vw, 14px) 14px;
+}
+body.bs-landing .bs-stage h3 a:focus-visible,
+body.bs-landing .bs-join-btn:focus-visible {
+  outline: 3px solid #eaffff;
+  outline-offset: 4px;
+  border-radius: 5px;
+}
+body.bs-landing .bs-stage-list {
+  gap: clamp(7px, .75vw, 10px);
+}
+body.bs-landing .bs-feature-strip {
+  margin-top: clamp(24px, 2.7vw, 34px);
+  border-radius: 22px;
+}
+body.bs-landing .bs-feature {
+  padding-top: clamp(17px, 1.9vw, 24px);
+  padding-bottom: clamp(17px, 1.9vw, 24px);
+}
+body.bs-landing .bs-join-band {
+  margin-top: clamp(18px, 2.1vw, 28px);
+  min-height: clamp(160px, 15vw, 205px);
+}
+body.bs-landing .bs-join-inner {
+  min-height: clamp(160px, 15vw, 205px);
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto minmax(260px, .95fr);
+  padding-right: clamp(12px, 1.8vw, 26px);
+}
+body.bs-landing .bs-join-art {
+  max-width: 520px;
+}
+body.bs-landing .bs-join-art img {
+  max-height: clamp(150px, 15vw, 205px);
+  object-fit: cover;
+  object-position: right bottom;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.75) 12%, #000 30%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.75) 12%, #000 30%, #000 100%);
+}
+@media (max-width: 1080px) {
+  body.bs-landing .bs-join-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-right: var(--bs-gutter);
+  }
+  body.bs-landing .bs-join-art img {
+    max-height: none;
+    object-fit: contain;
+  }
+}
+@media (max-width: 900px) {
+  body.bs-landing .bs-stage-art {
+    flex-basis: clamp(112px, 14.5vw, 150px);
+    width: clamp(112px, 14.5vw, 150px);
+  }
+  body.bs-landing .bs-join-inner {
+    min-height: 0;
+  }
+}
+@media (max-width: 640px) {
+  body.bs-landing .bs-journey-heading h2 {
+    font-size: clamp(27px, 7.6vw, 36px);
+  }
+  body.bs-landing .bs-journey-heading > p:last-child {
+    font-size: 15.5px;
+  }
+  body.bs-landing .bs-stage {
+    min-height: 0;
+  }
+  body.bs-landing .bs-stage-art {
+    flex-basis: 104px;
+    width: 104px;
+  }
+  body.bs-landing .bs-join-band {
+    min-height: 0;
+  }
+  body.bs-landing .bs-join-inner {
+    min-height: 0;
+  }
+  body.bs-landing .bs-join-art img {
+    max-height: none;
+  }
+}
