@@ -858,7 +858,7 @@
                 const data = await response.json();
 
                 if (response.ok) {
-                    messageDiv.innerHTML = `<div class="message success-message">Payment successful! ${data.credits} credits added to your account.</div>`;
+                    setLookupMessage(`Payment successful. ${Number(data.credits) || 0} credits added to your account.`, 'success');
                     loadCredits();
                     
                     // Clean URL
