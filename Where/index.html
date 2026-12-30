@@ -173,13 +173,21 @@
 
         /* Mobile hero */
         .m-hero {
-            padding: 28px 20px 18px;
+            position: relative;
+            padding: 44px 20px 48px;
+            min-height: 420px;
+            display: flex;
+            align-items: center;
             background:
+                linear-gradient(90deg, rgba(2,9,12,.92) 0%, rgba(2,9,12,.78) 38%, rgba(2,9,12,.42) 68%, rgba(2,9,12,.22) 100%),
+                url('/Where/bobsave-hero-visual.webp') right center / min(62vw, 760px) auto no-repeat,
                 radial-gradient(700px 420px at 70% 20%, rgba(13,132,147,.22) 0%, transparent 72%),
                 linear-gradient(180deg, #02090c 0%, #041317 100%);
+            overflow: hidden;
         }
-        .m-hero-inner { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: center; }
-        .m-hero-copy { min-width: 0; }
+        .m-hero-inner { max-width: 980px; margin: 0 auto; display: block; position: relative; z-index: 1; }
+        .m-hero-copy { min-width: 0; max-width: 620px; }
+        .m-eyebrow { color: #7ee9ee; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 16px; }
         .m-hero h1 {
             color: #f7fcfc; font-size: clamp(40px, 11vw, 62px); line-height: .98; letter-spacing: -.045em; font-weight: 800;
             margin: 0 0 22px;
@@ -199,10 +207,7 @@
         .m-btn-outline {
             color: #f5fbfc; background: rgba(2,16,20,.38); border: 1.5px solid rgba(51,228,239,.86);
         }
-        .m-hero-art {
-            display: block; width: 100%; max-width: 100%; height: auto; margin: 0;
-            object-fit: contain; justify-self: end;
-        }
+        .m-hero-art { display: none !important; }
 
         /* Mobile journey */
         .m-journey { padding: 28px 20px 10px; background: #020b0e; }
@@ -331,8 +336,14 @@
             .cta-section { margin: 30px 12px; }
         }
         @media (max-width: 700px) {
-            .m-hero-inner { grid-template-columns: 1fr; }
-            .m-hero-art { max-width: 520px; margin: 10px auto 0; justify-self: center; }
+            .m-hero {
+                background:
+                    linear-gradient(180deg, rgba(2,9,12,.72) 0%, rgba(2,9,12,.78) 45%, rgba(2,9,12,.92) 100%),
+                    url('/Where/bobsave-hero-visual.webp') center top / min(92vw, 520px) auto no-repeat,
+                    linear-gradient(180deg, #02090c 0%, #041317 100%);
+                padding-top: min(62vw, 360px);
+            }
+            .m-hero-copy { max-width: none; }
         }
         @media (max-width: 440px) {
             .m-actions { flex-direction: column; align-items: stretch; }
@@ -421,15 +432,14 @@
             <section class="m-hero" aria-labelledby="m-hero-title">
                 <div class="m-hero-inner">
                     <div class="m-hero-copy">
-                        <h1 id="m-hero-title">Your Devices.<br>Your Security.<br><span>Your Control.</span></h1>
-                        <p>From tracking your phone to managing your business and fleet &mdash; all in one powerful platform.</p>
+                        <p class="m-eyebrow">Personal Device Protection &middot; Business Operations</p>
+                        <h1 id="m-hero-title">Your devices.<br>Your security.<br><span>Your control.</span></h1>
+                        <p>From protecting the phone in your pocket to managing the devices and vehicles behind your business &mdash; keep everything connected with BobSave.</p>
                         <div class="m-actions">
                             <a href="/signup" class="m-btn m-btn-primary">Protect a Device <span aria-hidden="true">&rarr;</span></a>
                             <a href="/for-business" class="m-btn m-btn-outline">Explore Business</a>
                         </div>
                     </div>
-                    <img class="m-hero-art" src="/Where/bobsave-hero-visual.webp" width="657" height="565"
-                         alt="BobSave dashboard artwork showing device tracking, business and fleet management." loading="eager" decoding="async">
                 </div>
             </section>
 
