@@ -246,3 +246,50 @@ A separate integration candidate has now been created for review:
 ### Remaining gates
 
 A successful CI run does not complete the page-by-page UI/UX audit, browser testing, staging migration review, production configuration review, Cloudflare Access setup, or real-device telemetry validation. PR #11 remains draft and must not be merged or deployed until these are reviewed.
+
+## 12. Source cross-check — current candidate head 74307e8 (30 December 2026)
+
+This section supersedes the earlier candidate SHA and CI snapshot in Section 11.
+
+### Verified repository and CI state
+
+- Candidate head: `74307e8fb998d0502edaa4c46e86e52f3320e372`.
+- PR #11 remains open, draft, unmerged, and targets `main-clean`.
+- Business foundation checks: run 52646231176 — completed successfully on this exact head.
+- Terminal checks: run 52646225566 — completed successfully on this exact head.
+- The candidate contains the business phases, beta PWA, and selectively integrated terminal. No Keycloak/OIDC source file or OIDC callback/token-validation implementation was found in the candidate tree.
+- The branch has no protection rule requiring status checks. CI is passing, but GitHub branch protection is not enforcing it.
+
+### Authentication finding — release blocker
+
+The candidate's current Flask login route still accepts email/password at `POST /api/login`, verifies a password against the BobSave `users` table, and writes `user_id`, `email`, and `is_admin` into the Flask session. The sign-in page still posts directly to that endpoint. The source tree does not contain an identifiable Keycloak OIDC authorization redirect, callback, state/nonce validation, ID-token signature/issuer/audience validation, logout flow, or Keycloak-to-local-user/session mapping.
+
+This does **not** prove that no Keycloak service or external configuration exists. It means the claimed Keycloak integration is not verifiable from this candidate repository. Do not replace the existing login or introduce a second identity flow on assumption. Before beta, locate the actual Keycloak integration boundary and document/test how it establishes the Flask session and maps the Keycloak subject to a BobSave user. Until then, treat Keycloak integration as an unresolved release blocker.
+
+### CSRF/session finding — high priority
+
+- `WTF_CSRF_ENABLED=True` and `WTF_CSRF_TIME_LIMIT` are configured, but the app does not initialize Flask-WTF's `CSRFProtect` or issue/validate CSRF tokens. Those configuration values alone do not activate CSRF protection.
+- Business and business-operations mutating endpoints implement an Origin/host comparison, and the session cookie is configured `SameSite=Lax`; these are useful mitigations but are not a complete, consistently applied CSRF-token strategy for the whole application.
+- The legacy `/api/login` flow remains password-based and the candidate does not establish an OIDC session.
+- Do not enable global CSRF enforcement as a quick patch: first inventory all existing mutating routes and wire token issuance/validation into existing forms and fetch calls without breaking individual-user flows.
+
+### Tenant and invitation source review
+
+- Business and business-operations endpoints use active business membership checks, and the integration suite includes cross-business driver/vehicle/assignment denial tests, viewer role restrictions, and employee job-scope tests.
+- This is positive source/test evidence, not a substitute for staging tests using separate real accounts and businesses. Extend coverage to every resource family and test IDOR attempts against read, update, delete, export, and device-credential endpoints.
+- Invitation tokens are stored as SHA-256 hashes, expire after seven days, are checked against the signed-in account email, and are marked accepted under a row lock. Revocation and one-time acceptance are implemented. Email delivery is not configured; the current beta hand-off is manual link sharing.
+- The invite token is removed from the browser address bar when the business page loads. Continue to avoid storing it in localStorage/sessionStorage and verify browser history/referrer behaviour in staging.
+
+### UI/UX and regression status
+
+- Source inventory confirms the business workspace remains a single long multi-module page. A navigation/IA redesign proposal is still required before changing its layout.
+- Existing individual-user pages are present in the candidate and have limited source-level changes, but there has been no browser/device visual inspection. Do not mark the page-by-page UI/UX audit complete.
+- CI syntax and integration checks do not prove responsive layout, accessibility, real PWA installation, GPS behaviour, or regression-free user journeys.
+
+### Next actions
+
+1. Locate and verify the real Keycloak-to-Flask session bridge without replacing the current identity system.
+2. Design a compatible, application-wide CSRF implementation and add route-level tests before enabling it.
+3. Complete endpoint-by-endpoint tenant/role review and staging tests with multiple businesses and roles.
+4. Perform desktop/mobile browser QA and publish proposed page redesigns before visual changes.
+5. Keep PR #11 draft and unmerged until these gates, migration adoption, backup/rollback, and staging validation are complete.
