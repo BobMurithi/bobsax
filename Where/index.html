@@ -371,8 +371,8 @@
                 <a class="bs-hotspot" style="left:4.15%;top:1.40%;width:22.4%;height:5.66%;" href="/" aria-label="BobSave home"><span class="sr-only">BobSave home</span></a>
                 <!-- Nav -->
                 <a class="bs-hotspot" style="left:32.41%;top:2.50%;width:7.35%;height:2.94%;" href="/" aria-label="Home"><span class="sr-only">Home</span></a>
-                <a class="bs-hotspot" style="left:40.45%;top:2.50%;width:9.50%;height:2.94%;" href="/signup" aria-label="Personal" aria-haspopup="true"><span class="sr-only">Personal</span></a>
-                <a class="bs-hotspot" style="left:49.95%;top:2.50%;width:11.20%;height:2.94%;" href="/for-business" aria-label="For Business" aria-haspopup="true"><span class="sr-only">For Business</span></a>
+                <a class="bs-hotspot" style="left:40.45%;top:2.50%;width:9.50%;height:2.94%;" href="/signup" aria-label="Personal"><span class="sr-only">Personal</span></a>
+                <a class="bs-hotspot" style="left:49.95%;top:2.50%;width:11.20%;height:2.94%;" href="/for-business" aria-label="For Business"><span class="sr-only">For Business</span></a>
                 <a class="bs-hotspot" style="left:61.15%;top:2.50%;width:11.80%;height:2.94%;" href="/for-business#bs-live-fleet" aria-label="Fleet Management"><span class="sr-only">Fleet Management</span></a>
                 <a class="bs-hotspot" style="left:72.95%;top:2.50%;width:8.90%;height:2.94%;" href="/imei-lookup" aria-label="IMEI Lookup"><span class="sr-only">IMEI Lookup</span></a>
                 <a class="bs-hotspot" style="left:81.85%;top:2.50%;width:5.90%;height:2.94%;" href="#pricing" aria-label="Pricing"><span class="sr-only">Pricing</span></a>
@@ -683,8 +683,11 @@
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
                 const href = this.getAttribute('href');
-                if (!href || href === '#') return;
-                const target = document.querySelector(href);
+                if (!href || href === '#' || !href.startsWith('#')) return;
+                const id = href.slice(1);
+                if (!id) return;
+                let target = null;
+                try { target = document.getElementById(id) || document.querySelector('#' + CSS.escape(id)); } catch (_) { return; }
                 if (target) {
                     e.preventDefault();
                     target.scrollIntoView({ behavior: 'smooth' });
