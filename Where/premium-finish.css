@@ -1,3 +1,15 @@
+
+/* Landing-page hero: a single deliberate dark brand surface anchors the page. */
+.hero {
+  background: #142f3b !important;
+  border: 1px solid #294956 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 18px 44px rgba(15,39,49,.16) !important;
+}
+.hero::before { display: none !important; }
+.hero h1 { color: #f5fbfb !important; -webkit-text-fill-color: #f5fbfb !important; }
+.hero p { color: #d2e1e4 !important; }
+
 /* BobSave Premium Finish — shared visual system
    Presentation layer only. No route, API, data, or interaction changes. */
 :root {
