@@ -28,11 +28,5 @@
     "productivity",
     "utilities"
   ],
-  "shortcuts": [
-    {
-      "name": "Persistent Terminal",
-      "short_name": "Terminal",
-      "url": "/terminal"
-    }
-  ]
+  "shortcuts": []
 }
