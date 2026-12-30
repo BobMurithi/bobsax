@@ -1597,3 +1597,97 @@ body.bs-landing .cta-section p { color: #b8c9cc !important; }
   body.bs-landing .bs-join-btn { width: 100%; }
   body.bs-landing footer.bs-legal-footer { padding: 24px 16px 28px !important; }
 }
+
+
+/* Approved BobSave campaign composition:
+   the existing hero artwork becomes a full-height visual backdrop on desktop;
+   copy and CTAs remain real, accessible HTML above it. */
+@media (min-width: 901px) {
+  body.bs-landing .bs-hero {
+    min-height: clamp(520px, 46.8vw, 660px);
+    padding: 0;
+  }
+  body.bs-landing .bs-hero-inner {
+    position: relative;
+    display: block;
+    min-height: inherit;
+    max-width: 1440px;
+    padding: 0 var(--bs-gutter);
+  }
+  body.bs-landing .bs-hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: min(51%, 610px);
+    min-height: inherit;
+    padding: 28px 0 38px;
+  }
+  body.bs-landing .bs-hero-copy h1 {
+    max-width: 620px;
+    margin-bottom: clamp(24px, 2.5vw, 36px);
+    font-size: clamp(48px, 5.7vw, 78px);
+  }
+  body.bs-landing .bs-hero-copy > p {
+    max-width: 455px;
+    font-size: clamp(18px, 1.8vw, 23px);
+  }
+  body.bs-landing .bs-hero-actions {
+    position: relative;
+    z-index: 4;
+    margin-top: clamp(24px, 2.4vw, 36px);
+  }
+  body.bs-landing .bs-hero-visual {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 65%;
+    max-width: 860px;
+    height: 100%;
+    margin: 0;
+    pointer-events: none;
+  }
+  body.bs-landing .bs-hero-art {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: contain;
+    object-position: right center;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.72) 12%, #000 22%, #000 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.72) 12%, #000 22%, #000 100%);
+  }
+}
+@media (max-width: 900px) {
+  body.bs-landing .bs-hero {
+    min-height: 0;
+    padding: 12px 0 18px;
+  }
+  body.bs-landing .bs-hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    min-height: 0;
+  }
+  body.bs-landing .bs-hero-copy {
+    width: auto;
+    min-height: 0;
+    padding: 22px 0 8px;
+  }
+  body.bs-landing .bs-hero-visual {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: 720px;
+    height: auto;
+    margin: 0 auto;
+    pointer-events: auto;
+  }
+  body.bs-landing .bs-hero-art {
+    height: auto;
+    aspect-ratio: 657 / 565;
+    object-fit: contain;
+    object-position: center;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
