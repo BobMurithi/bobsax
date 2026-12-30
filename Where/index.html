@@ -689,103 +689,205 @@
 
     <link rel="stylesheet" href="/premium-finish.css">
 </head>
-<body>
-    <header>
-        <nav>
-            <a href="/" class="logo"><img src="/logo-small.png" alt="BobSave" width="48" height="48"><span>BobSave</span></a>
-            <ul class="nav-links" id="navLinks">
-                <li><a href="#about">How It Works</a></li>
-                <li><a href="#security">Device Security</a></li>
-                <li><a href="#blog">Blog</a></li>
-                <li><a href="/for-business">For Business</a></li>
-                <li class="mobile-auth"><a href="/signin" class="btn btn-secondary">Sign In</a></li>
-                <li class="mobile-auth"><a href="/signup" class="btn btn-primary">Get Started</a></li>
+<body class="bs-landing">
+    <header class="bs-header">
+        <nav class="bs-nav" aria-label="Primary navigation">
+            <a href="/" class="bs-brand" aria-label="BobSave home">
+                <svg class="bs-brand-mark" viewBox="0 0 64 72" aria-hidden="true" focusable="false">
+                    <path fill="currentColor" d="M32 2.5c7.8 0 15.4 4.2 25.2 9.2 1.5.8 2.6 2.3 2.8 4l-2 18.8C55.9 48 44 59.4 32 69.5 20 59.4 8.1 48 6 34.5L4 15.7c.2-1.7 1.3-3.2 2.8-4C16.6 6.7 24.2 2.5 32 2.5Z"/>
+                    <path fill="#04171c" d="M32 12.3c6 0 12.2 2.8 18.7 5.9l-1.3 14.3c-1.8 9.4-9.4 16.6-17.4 22.1-8-5.5-15.6-12.7-17.4-22.1l-1.3-14.3C19.8 15.1 26 12.3 32 12.3Z"/>
+                    <circle cx="32" cy="29" r="7.6" fill="none" stroke="currentColor" stroke-width="4.2"/>
+                    <circle cx="32" cy="29" r="2.8" fill="currentColor"/>
+                    <path d="M32 17v5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+                </svg>
+                <span class="bs-brand-text">
+                    <span class="bs-brand-name">BobSave</span>
+                    <span class="bs-brand-tagline">Track &bull; Secure &bull; Grow</span>
+                </span>
+            </a>
+            <ul class="bs-nav-links" id="navLinks">
+                <li><a href="/" class="bs-nav-link is-active" aria-current="page">Home</a></li>
+                <li><a href="#personal" class="bs-nav-link">Personal <svg class="bs-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+                <li><a href="/for-business" class="bs-nav-link">For Business <svg class="bs-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+                <li><a href="/for-business#bs-live-fleet" class="bs-nav-link">Fleet Management</a></li>
+                <li><a href="/imei-lookup" class="bs-nav-link">IMEI Lookup</a></li>
+                <li><a href="#pricing" class="bs-nav-link">Pricing</a></li>
+                <li class="bs-nav-mobile-only"><a href="/signin" class="bs-mobile-signin">Sign In</a></li>
+                <li class="bs-nav-mobile-only"><a href="/signup" class="bs-mobile-cta">Get Started</a></li>
             </ul>
-            <div class="auth-buttons desktop-only">
-                <a href="/signin" class="btn btn-secondary">Sign In</a>
-                <a href="/signup" class="btn btn-primary">Get Started</a>
+            <div class="bs-nav-actions">
+                <a href="/signin" class="bs-signin">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path fill="currentColor" d="M4 21c.6-4.4 3.8-7 8-7s7.4 2.6 8 7H4Z"/></svg>
+                    Sign In
+                </a>
+                <button class="bs-menu-btn" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
             </div>
-            <button class="mobile-menu-btn" onclick="document.getElementById('navLinks').classList.toggle('active')">
-                <span></span><span></span><span></span>
-            </button>
         </nav>
     </header>
 
-    <section class="hero bs-home-hero bs-home-hero-split" aria-labelledby="bs-main-title">
-        <div class="bs-home-copy">
-            <p class="bs-eyebrow">PERSONAL DEVICE PROTECTION · BUSINESS OPERATIONS</p>
-            <h1 id="bs-main-title">Your Devices.<br>Your Security.<br><span>Your Control.</span></h1>
-            <p>From tracking your phone to managing your business and fleet — all in one powerful platform.</p>
-            <div class="hero-buttons">
-                <a href="/signup" class="btn btn-primary">Protect a Device <span aria-hidden="true">→</span></a>
-                <a href="/for-business" class="btn btn-secondary">Explore Business</a>
+    <section class="bs-hero" aria-labelledby="bs-main-title">
+        <div class="bs-hero-inner">
+            <div class="bs-hero-copy">
+                <h1 id="bs-main-title">Your Devices.<br>Your Security.<br><span>Your Control.</span></h1>
+                <p>From tracking your phone to managing your business and fleet &mdash; all in one powerful platform.</p>
+                <div class="bs-hero-actions">
+                    <a href="/signup" class="bs-btn bs-btn-primary">Protect a Device <span aria-hidden="true">&rarr;</span></a>
+                    <a href="/for-business" class="bs-btn bs-btn-outline">Explore Business</a>
+                </div>
             </div>
-            <p class="bs-hero-note">Start with personal device security. Expand into team, asset and fleet management when you are ready.</p>
-            <div class="bs-hero-proof"><span>01 / PERSONAL</span><span>02 / BUSINESS</span><span>03 / FLEET</span></div>
-        </div>
-        <figure class="bs-hero-visual">
-            <div class="bs-hero-art-frame">
+            <figure class="bs-hero-visual">
                 <img class="bs-hero-art"
                      src="/Where/bobsave-hero-visual.webp"
                      width="657" height="565"
                      alt="Illustrative BobSave dashboard artwork showing a phone tracking map, a delivery van, a wearable device and sample device, vehicle and employee overview cards."
                      fetchpriority="high" decoding="async">
-            </div>
-            <figcaption class="bs-visual-caption"><span class="bs-caption-pulse" aria-hidden="true"></span> ONE CONNECTED PLATFORM <span class="bs-caption-note">&middot; ILLUSTRATIVE DASHBOARD</span></figcaption>
-        </figure>
+            </figure>
+        </div>
     </section>
 
-    <section class="bs-home-pathways" aria-labelledby="bs-pathways-title">
-        <div class="bs-pathways-heading">
-            <p class="bs-eyebrow">ONE PLATFORM. ROOM TO GROW.</p>
-            <h2 id="bs-pathways-title">Start with your device. Grow with your business.</h2>
-            <p>BobSave serves you as an individual today and can support your business as it grows tomorrow.</p>
+    <section class="bs-journey" id="journey" aria-labelledby="bs-pathways-title">
+        <div class="bs-journey-inner">
+            <div class="bs-journey-heading">
+                <p class="bs-journey-kicker">Your BobSave Journey</p>
+                <h2 id="bs-pathways-title">Start with your device. Grow with your business.</h2>
+                <p>Protect your personal devices, then expand to manage your business, vehicles and fleet.</p>
+            </div>
+            <div class="bs-journey-grid">
+                <article class="bs-stage bs-stage-personal" id="personal">
+                    <figure class="bs-stage-art">
+                        <img src="/Where/bobsave-personal-stage.webp" width="138" height="205" loading="lazy" decoding="async" alt="A smartphone protected by a padlock on its screen.">
+                    </figure>
+                    <div class="bs-stage-body">
+                        <div class="bs-stage-heading">
+                            <span class="bs-stage-num" aria-hidden="true">1</span>
+                            <h3><a href="/signup">Personal</a></h3>
+                        </div>
+                        <p>Protect and track your devices.</p>
+                        <ul class="bs-stage-list">
+                            <li>Find a lost device</li>
+                            <li>Store device information</li>
+                            <li>Stay in control</li>
+                        </ul>
+                    </div>
+                </article>
+                <article class="bs-stage bs-stage-business" id="business">
+                    <figure class="bs-stage-art">
+                        <img src="/Where/bobsave-business-stage.webp" width="142" height="205" loading="lazy" decoding="async" alt="A modern glass office building lit up at dusk.">
+                    </figure>
+                    <div class="bs-stage-body">
+                        <div class="bs-stage-heading">
+                            <span class="bs-stage-num" aria-hidden="true">2</span>
+                            <h3><a href="/for-business">Business</a></h3>
+                        </div>
+                        <p>Turn your operations into a business.</p>
+                        <ul class="bs-stage-list">
+                            <li>Invite your team</li>
+                            <li>Manage company devices</li>
+                            <li>Monitor your fleet</li>
+                        </ul>
+                    </div>
+                </article>
+                <article class="bs-stage bs-stage-fleet" id="fleet">
+                    <figure class="bs-stage-art">
+                        <img src="/Where/bobsave-fleet-stage.webp" width="140" height="205" loading="lazy" decoding="async" alt="A white delivery van marked with a BobSave location pin.">
+                    </figure>
+                    <div class="bs-stage-body">
+                        <div class="bs-stage-heading">
+                            <span class="bs-stage-num" aria-hidden="true">3</span>
+                            <h3><a href="/for-business#bs-live-fleet">Fleet Ready</a></h3>
+                        </div>
+                        <p>Manage your entire operation.</p>
+                        <ul class="bs-stage-list">
+                            <li>Track vehicles &amp; assets</li>
+                            <li>Get real-time alerts</li>
+                            <li>Boost productivity</li>
+                        </ul>
+                    </div>
+                </article>
+            </div>
+            <ul class="bs-feature-strip" aria-label="BobSave platform capabilities">
+                <li class="bs-feature">
+                    <span class="bs-feature-icon" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" focusable="false">
+                            <path fill="currentColor" d="M32 4c7.2 0 14.2 4 23 8.7 1.6.8 2.6 2.4 2.7 4.2l-1.7 16.8C54.3 46.1 43.7 56.2 32 63 20.3 56.2 9.7 46.1 8 33.7L6.3 16.9c.1-1.8 1.1-3.4 2.7-4.2C17.8 8 24.8 4 32 4Z"/>
+                            <rect x="22" y="29" width="20" height="17" rx="3.5" fill="#041317"/>
+                            <path d="M25.5 29v-4.5a6.5 6.5 0 0113 0V29" fill="none" stroke="#041317" stroke-width="4" stroke-linecap="round"/>
+                            <circle cx="32" cy="36" r="2.6" fill="currentColor"/>
+                            <path d="M32 37.5v4.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="bs-feature-label">Live Tracking<br>Anywhere</span>
+                </li>
+                <li class="bs-feature">
+                    <span class="bs-feature-icon" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" focusable="false">
+                            <path fill="currentColor" d="M16 28h32c3.3 0 6 2.7 6 6v20c0 3.3-2.7 6-6 6H16c-3.3 0-6-2.7-6-6V34c0-3.3 2.7-6 6-6Z"/>
+                            <path d="M20 28v-7c0-8.3 5.4-15 12-15s12 6.7 12 15v7" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/>
+                            <circle cx="32" cy="42" r="4" fill="#041317"/>
+                            <path d="M32 44v7" stroke="#041317" stroke-width="4" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="bs-feature-label">Secure Device<br>Information</span>
+                </li>
+                <li class="bs-feature">
+                    <span class="bs-feature-icon" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" focusable="false">
+                            <rect x="8" y="38" width="10" height="18" rx="2" fill="currentColor"/>
+                            <rect x="24" y="28" width="10" height="28" rx="2" fill="currentColor"/>
+                            <rect x="40" y="18" width="10" height="38" rx="2" fill="currentColor"/>
+                            <path d="M12 24l14-9 9 4 16-12" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M43 7h9v9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span class="bs-feature-label">Fleet Management<br>Made Simple</span>
+                </li>
+                <li class="bs-feature">
+                    <span class="bs-feature-icon" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" focusable="false">
+                            <path fill="currentColor" d="M32 6c-9.4 0-16 7.2-16 17v9.5c0 4-2.6 7.4-5.8 10.1-1.6 1.3-.7 3.9 1.4 3.9h40.8c2.1 0 3-2.6 1.4-3.9C50.6 39.9 48 36.5 48 32.5V23c0-9.8-6.6-17-16-17Z"/>
+                            <path fill="currentColor" d="M25.5 50a6.5 6.5 0 0013 0h-13Z"/>
+                            <circle cx="32" cy="6" r="3.5" fill="currentColor"/>
+                        </svg>
+                    </span>
+                    <span class="bs-feature-label">Smart Alerts<br>&amp; Notifications</span>
+                </li>
+            </ul>
         </div>
-        <div class="bs-pathway-grid">
-            <article class="bs-pathway bs-pathway-personal">
-                <figure class="bs-pathway-art">
-                    <img src="/Where/bobsave-personal-stage.webp" width="138" height="205" loading="lazy" decoding="async" alt="A smartphone protected by a padlock on its screen.">
-                </figure>
-                <span class="bs-pathway-kicker">01 / FOR INDIVIDUALS</span>
-                <h3>Keep your devices and their details close.</h3>
-                <p>Register the devices you own, keep key identifying information organised, and use available tracking tools when a device goes missing.</p>
-                <ul>
-                    <li>Personal device tracking</li>
-                    <li>Stored device information</li>
-                    <li>Location and activity tools</li>
-                </ul>
-                <a href="/signup" class="bs-pathway-link">Get started personally <span aria-hidden="true">→</span></a>
-            </article>
-            <article class="bs-pathway bs-pathway-business">
-                <figure class="bs-pathway-art">
-                    <img src="/Where/bobsave-business-stage.webp" width="142" height="205" loading="lazy" decoding="async" alt="A modern glass office building lit up at dusk.">
-                </figure>
-                <span class="bs-pathway-kicker">02 / FOR GROWING BUSINESSES</span>
-                <h3>Build your business operations on BobSave.</h3>
-                <p>When you start a business, create a workspace, invite your team and bring your vehicles and business devices into one place.</p>
-                <ul>
-                    <li>Fleet and vehicle management</li>
-                    <li>Employee and driver workflows</li>
-                    <li>Operational visibility and alerts</li>
-                </ul>
-                <a href="/for-business" class="bs-pathway-link">Explore business tools <span aria-hidden="true">→</span></a>
-            </article>
-            <article class="bs-pathway bs-pathway-fleet">
-                <figure class="bs-pathway-art">
-                    <img src="/Where/bobsave-fleet-stage.webp" width="140" height="205" loading="lazy" decoding="async" alt="A white delivery van marked with a BobSave location pin.">
-                </figure>
-                <span class="bs-pathway-kicker">03 / FOR FLEET OPERATIONS</span>
-                <h3>Keep your vehicles and drivers in one place.</h3>
-                <p>Bring vehicles, drivers and tracking devices into the same BobSave workspace so you can follow activity, respond to alerts and keep your fleet moving.</p>
-                <ul>
-                    <li>Vehicle and asset tracking</li>
-                    <li>Real-time alerts and activity</li>
-                    <li>Operational visibility as you grow</li>
-                </ul>
-                <a href="/for-business" class="bs-pathway-link">Explore fleet tools <span aria-hidden="true">→</span></a>
-            </article>
+    </section>
+
+    <section class="bs-join-band" aria-labelledby="bs-join-title">
+        <svg class="bs-join-arc" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+                <linearGradient id="bsJoinArcGradient" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#18e1eb" stop-opacity=".25"/>
+                    <stop offset=".18" stop-color="#33f2f7" stop-opacity=".95"/>
+                    <stop offset=".62" stop-color="#17dce8" stop-opacity=".58"/>
+                    <stop offset="1" stop-color="#12d8e6" stop-opacity=".14"/>
+                </linearGradient>
+            </defs>
+            <path d="M-20 96 C 90 38, 210 8, 390 18 C 640 32, 830 120, 1220 142" fill="none" stroke="url(#bsJoinArcGradient)" stroke-width="2"/>
+        </svg>
+        <div class="bs-join-inner">
+            <div class="bs-join-copy">
+                <a href="/" class="bs-join-brand-row" aria-label="BobSave home">
+                    <svg class="bs-brand-mark" viewBox="0 0 64 72" aria-hidden="true" focusable="false">
+                        <path fill="currentColor" d="M32 2.5c7.8 0 15.4 4.2 25.2 9.2 1.5.8 2.6 2.3 2.8 4l-2 18.8C55.9 48 44 59.4 32 69.5 20 59.4 8.1 48 6 34.5L4 15.7c.2-1.7 1.3-3.2 2.8-4C16.6 6.7 24.2 2.5 32 2.5Z"/>
+                        <path fill="#04171c" d="M32 12.3c6 0 12.2 2.8 18.7 5.9l-1.3 14.3c-1.8 9.4-9.4 16.6-17.4 22.1-8-5.5-15.6-12.7-17.4-22.1l-1.3-14.3C19.8 15.1 26 12.3 32 12.3Z"/>
+                        <circle cx="32" cy="29" r="7.6" fill="none" stroke="currentColor" stroke-width="4.2"/>
+                        <circle cx="32" cy="29" r="2.8" fill="currentColor"/>
+                        <path d="M32 17v5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+                    </svg>
+                    <span class="bs-brand-name">BobSave</span>
+                </a>
+                <h2 id="bs-join-title" class="bs-join-tagline">A Smarter, Safer, More Connected You.</h2>
+            </div>
+            <a href="/signup" class="bs-join-btn">Join BobSave Today <span aria-hidden="true">&rarr;</span></a>
+            <figure class="bs-join-art">
+                <img src="/Where/bobsave-city-footer.webp" width="397" height="185" loading="lazy" decoding="async" alt="Stylised night city skyline glowing in BobSave teal.">
+            </figure>
         </div>
-        <p class="bs-pathways-footnote">Tracking availability depends on the device, enabled permissions, connectivity and supported reporting methods. BobSave helps you monitor and organise device information; it cannot guarantee recovery of a lost or stolen device.</p>
     </section>
 
     <section id="about" class="section">
@@ -944,41 +1046,54 @@
         </div>
     </section>
 
-    <footer class="bs-site-footer">
-        <div class="bs-footer-cta">
-            <div class="bs-footer-copy">
-                <p class="bs-eyebrow">BOBSAVE</p>
-                <h2>A Smarter, Safer, More Connected You.</h2>
-                <p>Personal device protection today, with business and fleet tools ready when you grow.</p>
-                <a href="/signup" class="btn btn-primary bs-footer-btn">Join BobSave Today <span aria-hidden="true">→</span></a>
-            </div>
-            <figure class="bs-footer-art">
-                <img src="/Where/bobsave-city-footer.webp" width="397" height="185" loading="lazy" decoding="async" alt="Stylised night city skyline glowing in BobSave teal.">
-            </figure>
-        </div>
-        <div class="bs-footer-legal">
-            <p>&copy; 2025 BobSave. All rights reserved.</p>
-            <p>Built with precision tracking technology | Secure by default</p>
-            <p style="margin-top: 15px; font-size: 0.9rem;">
-                <a href="/terms" style="color: #0ea5e9; text-decoration: none; margin-right: 20px;">Terms of Service</a>
-                <a href="/terms" style="color: #0ea5e9; text-decoration: none;">Disclaimer & Legal</a>
+    <footer class="bs-legal-footer">
+        <div class="bs-legal-inner">
+            <p class="bs-legal-copy">&copy; 2025 BobSave. All rights reserved. &nbsp;|&nbsp; Built with precision tracking technology &nbsp;|&nbsp; Secure by default</p>
+            <p class="bs-legal-links">
+                <a href="/terms">Terms of Service</a>
+                <span aria-hidden="true">&middot;</span>
+                <a href="/terms">Disclaimer &amp; Legal</a>
             </p>
+            <p class="bs-legal-note">Tracking availability depends on the device, enabled permissions, connectivity and supported reporting methods. BobSave helps you monitor and organise device information; it cannot guarantee recovery of a lost or stolen device.</p>
         </div>
     </footer>
 
     <a href="/admin" class="admin-edit" title="Admin Panel">⚙️</a>
 
     <script>
-        // Smooth scroll for navigation links
+        // Smooth scroll for same-page navigation links
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
-                e.preventDefault();
                 const target = document.querySelector(this.getAttribute('href'));
                 if (target) {
+                    e.preventDefault();
                     target.scrollIntoView({ behavior: 'smooth' });
                 }
             });
         });
+
+        // Mobile navigation drawer
+        (() => {
+            const menuButton = document.querySelector('.bs-menu-btn');
+            const navLinks = document.getElementById('navLinks');
+            if (!menuButton || !navLinks) return;
+
+            const setMenu = (open) => {
+                navLinks.classList.toggle('active', open);
+                menuButton.classList.toggle('is-open', open);
+                menuButton.setAttribute('aria-expanded', String(open));
+                menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+            };
+
+            menuButton.addEventListener('click', () => setMenu(!navLinks.classList.contains('active')));
+            navLinks.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenu(false)));
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && navLinks.classList.contains('active')) {
+                    setMenu(false);
+                    menuButton.focus();
+                }
+            });
+        })();
     </script>
     <script src="/pwa-init.js"></script>
     <script src="/chatbot-widget.js"></script>
